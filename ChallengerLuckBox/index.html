@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>挑戰者幸運箱｜楓之谷紀錄</title>
+<style>
+:root{color-scheme:light;--ink:#26342d;--line:#d2dbd2;--green:#dcead6;--head:#f0f6ed}
+*{box-sizing:border-box}body{margin:0;background:#f5f7f2;color:var(--ink);font:1rem/1.5 system-ui,"Microsoft JhengHei",sans-serif}main{max-width:1700px;margin:auto;padding:clamp(14px,3vw,38px)}header{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}h1,p{margin:0}h1{font-size:clamp(1.65rem,4vw,2.55rem);line-height:1.2}.brand{color:#456650;font-weight:750;margin-bottom:7px}.total{display:flex;gap:10px;align-items:baseline;background:#e1ecdd;border:1px solid #c5d9c0;border-radius:12px;padding:8px 16px}.total strong{font-size:2rem;font-variant-numeric:tabular-nums}.help{margin-bottom:10px;color:#496052}.sheet{border:1px solid #a6b8a8;border-radius:12px;overflow:auto;max-height:72vh;background:white}.sheet:focus-visible{outline:2px solid #376346}table{border-spacing:0;width:100%;font-size:.875rem;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{height:33px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0 8px;background:var(--row,var(--head))}thead{position:sticky;top:0;z-index:4}thead th{background:var(--green);height:39px}tfoot{position:sticky;bottom:0;z-index:3}tfoot th,tfoot td{font-weight:750;background:var(--green)}.category{min-width:94px;white-space:normal}.item{min-width:250px;text-align:left}.pinned{position:sticky;left:0;z-index:1;border-right:2px solid #abbcaf}thead .pinned,tfoot .pinned{z-index:2}.sum,.rate{min-width:64px}.week{min-width:46px}.ticket{--row:#fff0f0;--label:#f8d7d7}.outfit{--row:#eaf4fd;--label:#cfe4f8}.upgrade{--row:#fff6db;--label:#f5e4ad}tbody .category{background:var(--label)}tbody tr:first-child>*{border-top:1px solid #a6b8a8}td.edit{padding:0}input{display:block;width:100%;height:32px;padding:0 2px;border:0;border-radius:0;background:transparent;color:inherit;text-align:center;font:inherit;font-weight:650;appearance:textfield}input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none;margin:0}input::placeholder{color:#66786d;font-weight:400}input:hover{background:#ffffff80}input:focus{outline:2px solid #376346;outline-offset:-2px;background:white}#status{min-height:1.5em;margin-top:8px;color:#496052}.note{font-size:.875rem;color:#496052}@media(max-width:600px){.item{min-width:155px;max-width:155px;white-space:normal}.category{min-width:64px;max-width:64px}.sum,.rate{min-width:48px}}
+.batch{margin-bottom:18px;padding:16px;border:1px solid #a6b8a8;border-radius:12px;background:#fff}.batch h2{margin:0 0 10px;font-size:1.1rem}.batch-fields{display:flex;align-items:end;flex-wrap:wrap;gap:10px}.batch label{display:grid;gap:4px;font-size:.875rem;font-weight:650}.batch .results{flex:1 1 240px}.batch input,.batch select,.batch button{height:42px;border:1px solid #a6b8a8;border-radius:7px;padding:0 10px;font:inherit;color:inherit;background:white;text-align:left}.batch button{background:#376346;color:white;font-weight:750;cursor:pointer}.batch :focus-visible{outline:2px solid #376346;outline-offset:2px}.batch .note{margin-top:7px}.batch-status:not(:empty){margin-top:7px}.batch-status.error{color:#9b2929}
+
+.jackpot,.jackpot input::placeholder{color:#a52229}.jackpot{font-weight:750}
+</style>
+</head>
+<body><main>
+<header><div><p class="brand">楓之谷紀錄</p><h1>挑戰者幸運箱</h1></div><div class="total">累計開箱 <strong id="total">0</strong> 箱</div></header>
+<form id="ticketBatch" class="batch" aria-labelledby="batchTitle">
+<h2 id="batchTitle">幸運票批次輸入</h2>
+<div class="batch-fields">
+<label>週次<select id="batchWeek"></select></label>
+<label class="results">每箱開到的票數<input id="batchValues" type="text" placeholder="例如 3 5 5 10" aria-describedby="batchHint" autocomplete="off" required></label>
+<button type="submit">加入紀錄</button>
+</div>
+<p id="batchHint" class="note">每個數字代表一箱，可用空格或逗號分隔。</p>
+<p id="batchStatus" class="batch-status" role="status"></p>
+</form>
+
+<p class="help" id="help">在週欄填入該獎勵開到的次數。Enter 往下一列，Tab 往下一欄。</p>
+<div class="sheet" tabindex="0" role="region" aria-label="18 週開箱紀錄表" aria-describedby="help">
+<table id="sheet" aria-label="挑戰者幸運箱的每週獎勵與統計"></table>
+</div>
+<p id="status" role="status"></p>
+<p class="note">機率為實測占比。紀錄儲存在目前瀏覽器。</p>
+</main>
+<script>
+"use strict";
+const categories = [
+  { name: "幸運票", unit: "張", rewards: [1,2,3,4,5,6,7,8,9,10,50,100,500].map(quantity => ["挑戰者幸運票券", quantity]) },
+  { name: "點裝", unit: "件", rewards: [
+    ["灰色貓貓玩偶頭套兌換券",1],
+    ["灰色貓貓玩偶裝兌換券",1],
+    ["灰色貓貓手套兌換券",1],
+    ["喵喵毛線團兌換券",1],
+    ["灰色貓貓尾巴兌換券",1]
+  ] },
+  { name: "強化成長道具", unit: "件", rewards: [
+    ["卡勒馬白銀方塊",5],
+    ["卡勒馬黃金方塊",5],
+    ["卡勒馬星力17星強化券(200級)",1],
+    ["永恆傳說Boss飾品選擇箱",1],
+    ["傳說潛在能力賦予卷軸100%",1],
+    ["永恆的黃金發條",1],
+    ["永恆傳說頂級培羅德飾品選擇箱",1],
+    ["永恆米特拉的憤怒選擇箱",1],
+    ["永恆星力20星強化券(200級)",1],
+    ["永恆18星永恆防具選擇箱",1],
+    ["永恆20星混沌的漆黑飾品箱",1]
+  ] }
+];
+const catalog = new Map(categories.flatMap(({rewards}, categoryIndex) =>
+  rewards.map(([name, quantity], rewardIndex) => [
+    categoryIndex + "-" + rewardIndex, {name, quantity, categoryIndex}
+  ])
+));
+const WEEK_COUNT = 18;
+const MAX_COUNT = 999999;
+const STORAGE_KEY = "maplestory-challenger-lucky-box-v1";
+const $ = id => document.getElementById(id);
+const format = value => value.toLocaleString("zh-TW");
+const validCount = value => Number.isInteger(value) && value > 0 && value <= MAX_COUNT;
+
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return Array.from({length: WEEK_COUNT}, (_, index) =>
+      Object.fromEntries(Object.entries(saved?.[index] ?? {}).filter(([key, value]) =>
+        catalog.has(key) && validCount(value)
+      ))
+    );
+  } catch {
+    $("status").textContent = "無法讀取瀏覽器的紀錄。";
+    return Array.from({length: WEEK_COUNT}, () => ({}));
+  }
+}
+
+let weeks = load();
+
+const sheet = $("sheet");
+const groupStyles = ["ticket", "outfit", "upgrade"];
+const weekHeaders = Array.from({length: WEEK_COUNT}, (_, week) =>
+  '<th scope="col" class="week">W' + (week + 1) + '</th>'
+).join("");
+const firstUpgradeJackpot = categories[2].rewards.findIndex(
+  ([name]) => name === "傳說潛在能力賦予卷軸100%"
+);
+const rows = [...catalog].map(([key, item], row) => {
+  const rewardIndex = Number(key.split("-")[1]);
+  const jackpot = (item.categoryIndex === 0 && item.quantity >= 50) ||
+    (item.categoryIndex === 2 && firstUpgradeJackpot >= 0 && rewardIndex >= firstUpgradeJackpot);
+  return {key, ...item, row, jackpot};
+});
+const jackpotRows = rows.filter(item => item.jackpot);
+const percentage = (count, total) => total ? (100 * count / total).toFixed(1) + "%" : "—";
+const itemLabel = item => item.quantity > 1 || item.categoryIndex === 0
+  ? item.name + " × " + item.quantity : item.name;
+
+sheet.innerHTML = '<thead><tr><th scope="col" class="category">分類</th>' +
+  '<th scope="col" class="item pinned">道具</th><th scope="col" class="sum">總計</th>' +
+  '<th scope="col" class="rate">機率</th>' + weekHeaders + '</tr></thead>' +
+  categories.map(({name, rewards}, categoryIndex) =>
+    '<tbody class="' + groupStyles[categoryIndex] + '">' +
+    rows.filter(item => item.categoryIndex === categoryIndex).map((item, index) => {
+      const categoryCell = index === 0
+        ? '<th scope="rowgroup" class="category" rowspan="' + rewards.length + '">' + name + '</th>' : '';
+      const title = itemLabel(item);
+      const cells = weeks.map((week, weekIndex) =>
+        '<td class="edit"><input type="number" min="0" max="' + MAX_COUNT +
+        '" step="1" inputmode="numeric" placeholder="0" data-row="' + item.row +
+        '" data-week="' + weekIndex + '" aria-label="W' + (weekIndex + 1) + ' ' + title +
+        ' 開到次數" value="' + (week[item.key] ?? "") + '"></td>'
+      ).join("");
+      return (item.jackpot ? '<tr class="jackpot">' : '<tr>') + categoryCell + '<th scope="row" class="item pinned">' + title +
+        '</th><td data-sum></td><td data-rate></td>' + cells + '</tr>';
+    }).join("") + '</tbody>'
+  ).join("") +
+  '<tfoot><tr><td></td><th scope="row" class="item pinned">開箱小計</th><td id="grand"></td>' +
+  '<td></td>' + weeks.map(() => '<td data-subtotal></td>').join("") +
+  '</tr><tr><td></td><th scope="row" class="item pinned">幸運票張數</th><td id="tickets"></td>' +
+  '<td></td>' + weeks.map(() => '<td data-tickets></td>').join("") +
+  '</tr><tr class="jackpot"><td></td><th scope="row" class="item pinned">大獎機率</th>' +
+  '<td id="jackpotRate"></td><td></td>' +
+  weeks.map(() => '<td data-jackpot-rate></td>').join("") + '</tr></tfoot>';
+
+const sums = sheet.querySelectorAll("[data-sum]");
+const rates = sheet.querySelectorAll("[data-rate]");
+const subtotals = sheet.querySelectorAll("[data-subtotal]");
+const tickets = sheet.querySelectorAll("[data-tickets]");
+const jackpotRates = sheet.querySelectorAll("[data-jackpot-rate]");
+const inputs = [...sheet.querySelectorAll("input")];
+
+const ticketRows = rows.filter(item => item.categoryIndex === 0);
+const ticketByQuantity = new Map(ticketRows.map(item => [String(item.quantity), item]));
+const batchWeek = $("batchWeek");
+const batchValues = $("batchValues");
+const batchStatus = $("batchStatus");
+batchWeek.replaceChildren(...weeks.map((_, index) => new Option("W" + (index + 1), index)));
+batchWeek.value = String(Math.max(0, weeks.findLastIndex(week => Object.keys(week).length > 0)));
+
+function showBatchStatus(message, isError = false) {
+  batchStatus.textContent = message;
+  batchStatus.classList.toggle("error", isError);
+}
+
+$("ticketBatch").addEventListener("submit", event => {
+  event.preventDefault();
+  const weekIndex = Number(batchWeek.value);
+  const values = batchValues.value.normalize("NFKC").split(/[\s,、，]+/u).filter(Boolean);
+  const invalid = values.find(value => !ticketByQuantity.has(value));
+  if (!values.length || invalid !== undefined) {
+    showBatchStatus("請輸入有效票數：1～10、50、100 或 500。", true);
+    batchValues.focus();
+    return;
+  }
+
+  const nextWeek = {...weeks[weekIndex]};
+  const changed = new Set();
+  let ticketCount = 0;
+  for (const value of values) {
+    const item = ticketByQuantity.get(value);
+    const count = (nextWeek[item.key] ?? 0) + 1;
+    if (!validCount(count)) {
+      showBatchStatus("同週同一獎勵最多可記錄 999,999 箱。", true);
+      return;
+    }
+    nextWeek[item.key] = count;
+    ticketCount += item.quantity;
+    changed.add(item);
+  }
+  if (!saveWeek(weekIndex, nextWeek)) {
+    showBatchStatus("儲存失敗，請確認瀏覽器允許儲存網站資料。", true);
+    return;
+  }
+  changed.forEach(({key, row}) => {
+    inputs[row * WEEK_COUNT + weekIndex].value = nextWeek[key];
+  });
+  batchValues.value = "";
+  showBatchStatus("W" + (weekIndex + 1) + " 已新增 " + format(values.length) +
+    " 箱，共 " + format(ticketCount) + " 張幸運票。");
+  batchValues.focus();
+});
+
+function saveWeek(weekIndex, week) {
+  const next = weeks.slice();
+  next[weekIndex] = week;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    return false;
+  }
+  weeks = next;
+  renderTotals();
+  return true;
+}
+
+
+function renderTotals() {
+  const weekTotals = weeks.map(week => Object.values(week).reduce((sum, count) => sum + count, 0));
+  const grand = weekTotals.reduce((sum, count) => sum + count, 0);
+  $("total").textContent = $("grand").textContent = format(grand);
+
+  const ticketTotals = weeks.map(week =>
+    ticketRows.reduce((sum, item) => sum + (week[item.key] ?? 0) * item.quantity, 0)
+  );
+  $("tickets").textContent = format(ticketTotals.reduce((sum, count) => sum + count, 0));
+  const jackpotTotals = weeks.map(week =>
+    jackpotRows.reduce((sum, {key}) => sum + (week[key] ?? 0), 0)
+  );
+  $("jackpotRate").textContent = percentage(
+    jackpotTotals.reduce((sum, count) => sum + count, 0), grand
+  );
+  rows.forEach(({key, row}) => {
+    const count = weeks.reduce((sum, week) => sum + (week[key] ?? 0), 0);
+    sums[row].textContent = format(count);
+    rates[row].textContent = percentage(count, grand);
+  });
+  weekTotals.forEach((count, index) => {
+    subtotals[index].textContent = format(count);
+    tickets[index].textContent = format(ticketTotals[index]);
+    jackpotRates[index].textContent = percentage(jackpotTotals[index], count);
+  });
+}
+
+sheet.addEventListener("input", ({target}) => {
+  if (!(target instanceof HTMLInputElement)) return;
+  const {row, week} = target.dataset;
+  const key = rows[row].key;
+  const count = target.value === "" && !target.validity.badInput ? 0 : target.valueAsNumber;
+  if (count !== 0 && !validCount(count)) {
+    $("status").textContent = "請輸入 0 到 999,999 之間的整數。";
+    return;
+  }
+  const nextWeek = {...weeks[week]};
+  if (count === 0) delete nextWeek[key];
+  else nextWeek[key] = count;
+  if (!saveWeek(Number(week), nextWeek)) {
+    $("status").textContent = "儲存失敗，請確認瀏覽器允許儲存網站資料。";
+    return;
+  }
+  $("status").textContent = "已儲存";
+});
+
+sheet.addEventListener("keydown", event => {
+  const input = event.target;
+  if (event.key !== "Enter" || !(input instanceof HTMLInputElement)) return;
+  event.preventDefault();
+  const nextRow = Number(input.dataset.row) + (event.shiftKey ? -1 : 1);
+  if (nextRow < 0 || nextRow >= rows.length) return;
+  const next = inputs[nextRow * WEEK_COUNT + Number(input.dataset.week)];
+  next.focus();
+  next.select();
+});
+
+sheet.addEventListener("focusout", ({target}) => {
+  if (!(target instanceof HTMLInputElement)) return;
+  target.value = weeks[target.dataset.week][rows[target.dataset.row].key] ?? "";
+});
+renderTotals();
+
+</script>
+</body>
+</html>
