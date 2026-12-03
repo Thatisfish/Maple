@@ -6,7 +6,7 @@
 <title>挑戰者幸運箱｜楓之谷紀錄</title>
 <style>
 :root{color-scheme:light;--ink:#26342d;--line:#d2dbd2;--green:#dcead6;--head:#f0f6ed}
-*{box-sizing:border-box}body{margin:0;background:#f5f7f2;color:var(--ink);font:1rem/1.5 system-ui,"Microsoft JhengHei",sans-serif}main{max-width:1700px;margin:auto;padding:clamp(14px,3vw,38px)}header{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}h1,p{margin:0}h1{font-size:clamp(1.65rem,4vw,2.55rem);line-height:1.2}.brand{color:#456650;font-weight:750;margin-bottom:7px}.total{display:flex;gap:10px;align-items:baseline;background:#e1ecdd;border:1px solid #c5d9c0;border-radius:12px;padding:8px 16px}.total strong{font-size:2rem;font-variant-numeric:tabular-nums}.help{margin-bottom:10px;color:#496052}.sheet{border:1px solid #a6b8a8;border-radius:12px;overflow:auto;max-height:72vh;background:white}.sheet:focus-visible{outline:2px solid #376346}table{border-spacing:0;width:100%;font-size:.875rem;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{height:33px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0 8px;background:var(--row,var(--head))}thead{position:sticky;top:0;z-index:4}thead th{background:var(--green);height:39px}tfoot{position:sticky;bottom:0;z-index:3}tfoot th,tfoot td{font-weight:750;background:var(--green)}.category{min-width:94px;white-space:normal}.item{min-width:250px;text-align:left}.pinned{position:sticky;left:0;z-index:1;border-right:2px solid #abbcaf}thead .pinned,tfoot .pinned{z-index:2}.sum,.rate{min-width:64px}.week{min-width:46px}.ticket{--row:#fff0f0;--label:#f8d7d7}.outfit{--row:#eaf4fd;--label:#cfe4f8}.upgrade{--row:#fff6db;--label:#f5e4ad}tbody .category{background:var(--label)}tbody tr:first-child>*{border-top:1px solid #a6b8a8}td.edit{padding:0}input{display:block;width:100%;height:32px;padding:0 2px;border:0;border-radius:0;background:transparent;color:inherit;text-align:center;font:inherit;font-weight:650;appearance:textfield}input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none;margin:0}input::placeholder{color:#66786d;font-weight:400}input:hover{background:#ffffff80}input:focus{outline:2px solid #376346;outline-offset:-2px;background:white}#status{min-height:1.5em;margin-top:8px;color:#496052}.note{font-size:.875rem;color:#496052}@media(max-width:600px){.item{min-width:155px;max-width:155px;white-space:normal}.category{min-width:64px;max-width:64px}.sum,.rate{min-width:48px}}
+*{box-sizing:border-box}body{margin:0;background:#f5f7f2;color:var(--ink);font:1rem/1.5 system-ui,"Microsoft JhengHei",sans-serif}main{max-width:1700px;margin:auto;padding:clamp(14px,3vw,38px)}header{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}h1,p{margin:0}h1{font-size:clamp(1.65rem,4vw,2.55rem);line-height:1.2}.brand{color:#456650;font-weight:750;margin-bottom:7px}.total{display:flex;gap:10px;align-items:baseline;background:#e1ecdd;border:1px solid #c5d9c0;border-radius:12px;padding:8px 16px}.total strong{font-size:2rem;font-variant-numeric:tabular-nums}.help{margin-bottom:10px;color:#496052}.sheet{border:1px solid #a6b8a8;border-radius:12px;overflow-x:auto;background:white}.sheet:focus-visible{outline:2px solid #376346}table{border-spacing:0;width:100%;font-size:.875rem;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{height:33px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0 8px;background:var(--row,var(--head))}thead th{background:var(--green);height:39px}tfoot th,tfoot td{font-weight:750;background:var(--green)}.category{min-width:94px;white-space:normal}.item{min-width:250px;text-align:left}.pinned{position:sticky;left:0;z-index:1;border-right:2px solid #abbcaf}thead .pinned,tfoot .pinned{z-index:2}.sum,.rate{min-width:64px}.week{min-width:46px}.ticket{--row:#fff0f0;--label:#f8d7d7}.outfit{--row:#eaf4fd;--label:#cfe4f8}.upgrade{--row:#fff6db;--label:#f5e4ad}tbody .category{background:var(--label)}tbody tr:first-child>*{border-top:1px solid #a6b8a8}td.edit{padding:0}input{display:block;width:100%;height:32px;padding:0 2px;border:0;border-radius:0;background:transparent;color:inherit;text-align:center;font:inherit;font-weight:650;appearance:textfield}input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none;margin:0}input::placeholder{color:#66786d;font-weight:400}input:hover{background:#ffffff80}input:focus{outline:2px solid #376346;outline-offset:-2px;background:white}#status{min-height:1.5em;margin-top:8px;color:#496052}.note{font-size:.875rem;color:#496052}@media(max-width:600px){.item{min-width:155px;max-width:155px;white-space:normal}.category{min-width:64px;max-width:64px}.sum,.rate{min-width:48px}}
 .batch{margin-bottom:18px;padding:16px;border:1px solid #a6b8a8;border-radius:12px;background:#fff}.batch h2{margin:0 0 10px;font-size:1.1rem}.batch-fields{display:flex;align-items:end;flex-wrap:wrap;gap:10px}.batch label{display:grid;gap:4px;font-size:.875rem;font-weight:650}.batch .results{flex:1 1 240px}.batch input,.batch select,.batch button{height:42px;border:1px solid #a6b8a8;border-radius:7px;padding:0 10px;font:inherit;color:inherit;background:white;text-align:left}.batch button{background:#376346;color:white;font-weight:750;cursor:pointer}.batch :focus-visible{outline:2px solid #376346;outline-offset:2px}.batch .note{margin-top:7px}.batch-status:not(:empty){margin-top:7px}.batch-status.error{color:#9b2929}
 
 .jackpot,.jackpot input::placeholder{color:#a52229}.jackpot{font-weight:750}
@@ -14,6 +14,12 @@
 </head>
 <body><main>
 <header><div><p class="brand">楓之谷紀錄</p><h1>挑戰者幸運箱</h1></div><div class="total">累計開箱 <strong id="total">0</strong> 箱</div></header>
+
+<p class="help" id="help">在週欄填入該獎勵開到的次數。Enter 往下一列，Tab 往下一欄。</p>
+<div class="sheet" tabindex="0" role="region" aria-label="18 週開箱紀錄表" aria-describedby="help">
+<table id="sheet" aria-label="挑戰者幸運箱的每週獎勵與統計"></table>
+</div>
+<p id="status" role="status"></p>
 <form id="ticketBatch" class="batch" aria-labelledby="batchTitle">
 <h2 id="batchTitle">幸運票批次輸入</h2>
 <div class="batch-fields">
@@ -24,12 +30,6 @@
 <p id="batchHint" class="note">每個數字代表一箱，可用空格或逗號分隔。</p>
 <p id="batchStatus" class="batch-status" role="status"></p>
 </form>
-
-<p class="help" id="help">在週欄填入該獎勵開到的次數。Enter 往下一列，Tab 往下一欄。</p>
-<div class="sheet" tabindex="0" role="region" aria-label="18 週開箱紀錄表" aria-describedby="help">
-<table id="sheet" aria-label="挑戰者幸運箱的每週獎勵與統計"></table>
-</div>
-<p id="status" role="status"></p>
 <p class="note">機率為實測占比。紀錄儲存在目前瀏覽器。</p>
 </main>
 <script>
