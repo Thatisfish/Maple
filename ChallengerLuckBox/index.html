@@ -12,7 +12,7 @@
 
 .jackpot,.jackpot input::placeholder{color:#a52229}.jackpot{font-weight:750}
 @media(min-width:1000px){
-  .sheet{--row-height:clamp(17px,calc((100dvh - 112px) / 33),27px)}
+  .sheet{--row-height:clamp(17px,calc((100dvh - 157px) / 33),27px)}
   .sheet th,.sheet td{height:var(--row-height);padding-inline:5px;line-height:1.2}
   .sheet td.edit{padding:0}
   .sheet input{height:calc(var(--row-height) - 1px)}
@@ -30,9 +30,25 @@
   .week-jump select{min-height:44px;padding:0 10px;font:inherit;color:var(--ink);background:white;border:1px solid #a6b8a8;border-radius:8px}
   .week-jump select:focus-visible{outline:2px solid #376346;outline-offset:2px}
 }
+.site-nav{background:#eef4e9;border-bottom:1px solid #a6b8a8}
+.site-nav ul{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;max-width:1700px;margin:auto;padding:0 clamp(14px,3vw,38px);list-style:none}
+.site-nav a,.site-nav .upcoming{display:flex;align-items:center;min-height:44px;font-size:.875rem;padding-inline:4px}
+.site-nav a{color:#26342d;text-decoration:none;font-weight:750}
+.site-nav a[aria-current="page"]{box-shadow:inset 0 -3px #376346}
+.site-nav a:hover{background:#dcead6}
+.site-nav a:focus-visible{outline:2px solid #376346;outline-offset:-2px}
+.site-nav .upcoming{color:#53665b;gap:6px}
+.site-nav small{font-size:.75rem}
 </style>
 </head>
-<body><main>
+<body>
+<nav class="site-nav" aria-label="網站導覽">
+  <ul>
+    <li><a href="./" aria-current="page">挑戰者幸運箱</a></li>
+    <li><span class="upcoming">經驗計算 <small>準備中</small></span></li>
+  </ul>
+</nav>
+<main>
 <header><div><h1>挑戰者幸運箱</h1></div><div class="total">累計開箱 <strong id="total">0</strong> 箱</div></header>
 
 <label class="week-jump">跳到週次
