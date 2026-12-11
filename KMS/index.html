@@ -26,9 +26,6 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5vw,3.3rem);line-height:1.13}h2{font
 .changes{border-top:3px solid #bba8ff}.events{border-top:3px solid #8fbaff}
 .panel-head,.entry-head,.actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .actions{justify-content:flex-start}.count,.subtle,.empty{color:var(--muted);font-size:.875rem}.empty{padding-block:18px 6px}
-.entries{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
-.entry{background:var(--field);border:1px solid #51466d;border-radius:10px;padding:12px}
-.entry p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);margin-top:5px}
 label{display:grid;gap:4px;font-size:.875rem;font-weight:650}
 input,textarea,button{font:inherit;color:inherit}
 input,textarea{width:100%;background:var(--field);border:1px solid var(--edge);border-radius:8px;padding:8px 10px}
@@ -43,6 +40,16 @@ button.danger{color:#ffadb8}button:disabled{opacity:.55;cursor:default}
 dialog{width:min(520px,calc(100% - 28px));color:var(--ink);background:var(--surface);border:1px solid var(--edge);border-radius:14px;padding:20px}dialog::backdrop{background:#0b0918b8}dialog form{display:grid;gap:12px}
 [hidden]{display:none!important}
 @media(max-width:680px){.hero,.board{grid-template-columns:1fr}.site-nav ul{gap:2px 9px}}
+
+.entry-table{margin-top:12px;overflow:auto;border:1px solid #51466d;border-radius:9px}
+.entry-table table{width:100%;min-width:390px;border-collapse:collapse;background:var(--field);font-size:.875rem}
+.entry-table th,.entry-table td{padding:8px 9px;text-align:left;vertical-align:top;border-bottom:1px solid #51466d}
+.entry-table thead{background:var(--raised)}.entry-table tbody tr:last-child>*{border-bottom:0}
+.entry-table th:first-child,.entry-table td:first-child{width:3.2em;text-align:center;white-space:nowrap}
+.entry-table tbody th,.entry-table td{overflow-wrap:anywhere;white-space:pre-wrap}
+.entry-table tbody th{width:28%}.entry-table td:last-child{width:94px}
+.entry-table .actions{gap:4px;flex-wrap:nowrap}.entry-table button{min-height:36px;padding:4px 6px;white-space:nowrap}
+.export-status{color:var(--muted);font-size:.875rem}
 </style>
 </head>
 <body>
@@ -59,17 +66,21 @@ dialog{width:min(520px,calc(100% - 28px));color:var(--ink);background:var(--surf
   <form id="showcase" class="fields">
     <label>發布會名稱<input id="showcaseName" maxlength="100" placeholder="例如 OVERDRIVE Showcase"></label>
     <label>發布會日期<input id="showcaseDate" type="date"></label>
-    <div class="actions"><button type="submit">儲存發布會資料</button></div>
+    <div class="actions"><button type="submit">儲存發布會資料</button><button class="primary" id="exportPng" type="button" disabled>匯出 PNG</button><span id="exportStatus" class="export-status" role="status"></span></div>
   </form>
 </header>
 <div class="board">
   <section class="panel changes" aria-labelledby="changesTitle">
     <div class="panel-head"><h2 id="changesTitle">改版內容 <span class="count" id="changesCount"></span></h2><button class="primary" type="button" data-add="changes">新增改動</button></div>
-    <ul class="entries" id="changes"></ul><p class="empty" id="changesEmpty">還沒有改版內容。</p>
+    <div class="entry-table" role="region" aria-label="改版內容表格" tabindex="0">
+      <table aria-labelledby="changesTitle"><thead><tr><th scope="col">序號</th><th scope="col">改版內容</th><th scope="col">詳細內容</th><th scope="col">操作</th></tr></thead><tbody id="changes"></tbody></table>
+    </div><p class="empty" id="changesEmpty">還沒有改版內容。</p>
   </section>
   <section class="panel events" aria-labelledby="eventsTitle">
     <div class="panel-head"><h2 id="eventsTitle">版本活動 <span class="count" id="eventsCount"></span></h2><button class="primary" type="button" data-add="events">新增活動</button></div>
-    <ul class="entries" id="events"></ul><p class="empty" id="eventsEmpty">還沒有版本活動。</p>
+    <div class="entry-table" role="region" aria-label="版本活動表格" tabindex="0">
+      <table aria-labelledby="eventsTitle"><thead><tr><th scope="col">序號</th><th scope="col">版本活動</th><th scope="col">詳細內容</th><th scope="col">操作</th></tr></thead><tbody id="events"></tbody></table>
+    </div><p class="empty" id="eventsEmpty">還沒有版本活動。</p>
   </section>
 </div>
 <section class="panel roadmap" aria-labelledby="roadmapTitle">
@@ -140,12 +151,15 @@ function render(group) {
   $(group+"Count").textContent = items.length + " 筆";
   $(group+"Empty").hidden = items.length > 0;
   $(group).replaceChildren(...items.map(({title,body}, index) => {
-    const row = document.createElement("li");
-    row.className = "entry";
-    const header = document.createElement("div");
-    header.className = "entry-head";
-    const heading = document.createElement("h3");
+    const row = document.createElement("tr");
+    const number = document.createElement("td");
+    number.textContent = index + 1;
+    const heading = document.createElement("th");
+    heading.scope = "row";
     heading.textContent = title;
+    const detail = document.createElement("td");
+    detail.textContent = body || "—";
+    const controls = document.createElement("td");
     const actions = document.createElement("div");
     actions.className = "actions";
     const edit = document.createElement("button");
@@ -166,13 +180,8 @@ function render(group) {
       }
     };
     actions.append(edit,remove);
-    header.append(heading,actions);
-    row.append(header);
-    if (body) {
-      const detail = document.createElement("p");
-      detail.textContent = body;
-      row.append(detail);
-    }
+    controls.append(actions);
+    row.append(number,heading,detail,controls);
     return row;
   }));
 }
@@ -232,7 +241,7 @@ function showImage(file) {
 
 function setImageBusy(busy) {
   imageBusy = busy;
-  $("roadmapFile").disabled = $("removeImage").disabled = busy;
+  $("roadmapFile").disabled = $("removeImage").disabled = $("exportPng").disabled = busy;
 }
 
 setImageBusy(true);
@@ -269,6 +278,131 @@ $("removeImage").addEventListener("click", async () => {
     $("roadmapFile").focus();
   } catch { status("無法移除 Roadmap。",true); }
   finally { setImageBusy(false); }
+});
+
+function makeSummaryImage(roadmap) {
+  const width = 1440;
+  const padding = 32;
+  const gap = 24;
+  const columnWidth = (width - 2 * padding - gap) / 2;
+  const canvas = document.createElement("canvas");
+  const draw = canvas.getContext("2d");
+  if (!draw) throw new Error("Canvas unavailable");
+  const font = (size, weight = 400) => weight + " " + size + 'px system-ui, "Microsoft JhengHei", sans-serif';
+  const colors = {background:"#16152a", header:"#362f59", line:"#51466d",
+    row:"#201e39", alternate:"#252241", text:"#ece5f7", secondary:"#d0c6df"};
+
+  function wrap(text, maxWidth, style) {
+    draw.font = style;
+    return text.split(/\r?\n/).flatMap(paragraph => {
+      const lines = [];
+      let line = "";
+      for (const char of paragraph) {
+        if (line && draw.measureText(line + char).width > maxWidth) {
+          lines.push(line);
+          line = "";
+        }
+        line += char;
+      }
+      lines.push(line);
+      return lines;
+    });
+  }
+
+  const title = $("showcaseName").value.trim() || "KMS 改版";
+  const date = $("showcaseDate").value;
+  const titleLines = wrap(title,width - 2 * padding,font(44,750));
+  const startY = padding + titleLines.length * 56 + (date ? 32 : 0) + 16;
+  const tables = [
+    {label:"改版內容", color:"#c9b5ff", items:state.changes},
+    {label:"版本活動", color:"#a8c8ff", items:state.events}
+  ].map(table => {
+    const rows = table.items.map(({title,body}) => {
+      const titles = wrap(title,184,font(22,700));
+      const details = wrap(body || "—",columnWidth - 48 - 210 - 24,font(21));
+      return {titles,details,height:Math.max(50, Math.max(titles.length,details.length) * 30 + 16)};
+    });
+    return {...table,rows,height:84 + (rows.length ? rows.reduce((sum,row)=>sum+row.height,0) : 50)};
+  });
+  const roadmapY = startY + Math.max(...tables.map(table => table.height)) + 28;
+  const roadmapWidth = width - 2 * padding;
+  const roadmapHeight = roadmap ? Math.round(roadmapWidth * roadmap.naturalHeight / roadmap.naturalWidth) : 0;
+  const height = roadmap ? roadmapY + 46 + roadmapHeight + padding : roadmapY + 4;
+  const scale = Math.min(1, 16384 / height, Math.sqrt(16000000 / (width * height)));
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.ceil(height * scale);
+  draw.scale(scale,scale);
+
+  function rect(x,y,w,h,color) {
+    draw.fillStyle = color;
+    draw.fillRect(x,y,w,h);
+  }
+
+  function lines(values,x,y,style,color,lineHeight = 30) {
+    draw.font = style;
+    draw.fillStyle = color;
+    draw.textBaseline = "top";
+    values.forEach((value,index) => draw.fillText(value,x,y + index * lineHeight));
+  }
+
+  rect(0,0,width,height,colors.background);
+  lines(titleLines,padding,padding,font(44,750),colors.text,56);
+  if (date) lines([date],padding,padding + titleLines.length * 56,font(22),colors.secondary);
+
+  tables.forEach(({label,color,rows},index) => {
+    const x = padding + index * (columnWidth + gap);
+    const titleX = x + 58;
+    const detailX = x + 268;
+    lines([label],x,startY + 4,font(27,750),color);
+    rect(x,startY + 40,columnWidth,44,colors.header);
+    [["#",x+12],[label,titleX],["詳細內容",detailX]].forEach(([label,left]) =>
+      lines([label],left,startY+50,font(20,700),colors.text));
+    let y = startY + 84;
+    if (!rows.length) {
+      rect(x,y,columnWidth,50,colors.row);
+      lines(["尚無項目"],x+12,y+12,font(20),colors.secondary);
+    }
+    rows.forEach(({titles,details,height},rowIndex) => {
+      rect(x,y,columnWidth,height,rowIndex % 2 ? colors.alternate : colors.row);
+      rect(x,y+height-1,columnWidth,1,colors.line);
+      lines([String(rowIndex+1)],x+12,y+10,font(20),colors.secondary);
+      lines(titles,titleX,y+10,font(22,700),colors.text);
+      lines(details,detailX,y+10,font(21),colors.secondary);
+      y += height;
+    });
+  });
+
+  if (roadmap) {
+    lines(["Roadmap"],padding,roadmapY,font(27,750),colors.text);
+    draw.drawImage(roadmap,padding,roadmapY+46,roadmapWidth,roadmapHeight);
+  }
+  return canvas;
+}
+
+$("exportPng").addEventListener("click", async () => {
+  const button = $("exportPng");
+  const feedback = $("exportStatus");
+  button.disabled = true;
+  feedback.textContent = "正在製作 PNG…";
+  try {
+    const preview = $("roadmapImage");
+    const image = preview.hidden ? null : new Image();
+    if (image) { image.src = preview.src; await image.decode(); }
+    const canvas = makeSummaryImage(image);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
+    if (!blob) throw new Error("PNG unavailable");
+    const url = URL.createObjectURL(blob);
+    const title = $("showcaseName").value.trim().replace(/[<>:"/\\|?*]/g,"-");
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = (title || "KMS-改版") + ".png";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url),30000);
+    feedback.textContent = "PNG 已產生。";
+  } catch { feedback.textContent = "無法匯出 PNG，請稍後再試。"; }
+  finally { button.disabled = false; }
 });
 </script>
 </body>
