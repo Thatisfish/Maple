@@ -487,8 +487,8 @@ function makeSummaryImage(roadmap) {
 
   const title = $("showcaseName").value.trim() || "KMS 改版";
   const date = $("showcaseDate").value;
-  const titleLines = wrap(title,width - 2 * padding,font(56,750));
-  const startY = verticalPadding + titleLines.length * 68 + (date ? 32 : 0) + 16;
+  const titleLines = wrap(title,width - 2 * padding,font(68,750));
+  const startY = verticalPadding + titleLines.length * 82 + (date ? 32 : 0) + 16;
   const sections = [
     {label:"改版內容", color:"#e2c4ff", columns:changeColumns,itemsPerColumn:changesPerColumn},
     {label:"版本活動", color:"#a4ebe9", columns:[state.events]}
@@ -543,10 +543,12 @@ function makeSummaryImage(roadmap) {
   }
 
   rect(0,0,width,height,colors.background);
-  draw.font = font(56,750);
+  draw.font = font(68,750);
   const titleWidth = Math.max(1,...titleLines.map(line => draw.measureText(line).width));
-  lines(titleLines,padding,verticalPadding,font(56,750),iridescent(padding,padding+titleWidth),68);
-  if (date) lines([date],padding,verticalPadding + titleLines.length * 68,font(22),colors.secondary);
+  const titleCenter = width / 2;
+  const titleColor = iridescent(titleCenter - titleWidth / 2,titleCenter + titleWidth / 2);
+  lines(titleLines,titleCenter,verticalPadding,font(68,750),titleColor,82,"center");
+  if (date) lines([date],titleCenter,verticalPadding + titleLines.length * 82,font(22),colors.secondary,30,"center");
 
   let sectionX = padding;
   for (const section of sections) {
