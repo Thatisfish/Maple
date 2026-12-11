@@ -460,18 +460,18 @@ function makeSummaryImage(roadmap) {
 
   const title = $("showcaseName").value.trim() || "KMS 改版";
   const date = $("showcaseDate").value;
-  const titleLines = wrap(title,width - 2 * padding,font(44,750));
-  const startY = verticalPadding + titleLines.length * 56 + (date ? 32 : 0) + 16;
+  const titleLines = wrap(title,width - 2 * padding,font(56,750));
+  const startY = verticalPadding + titleLines.length * 68 + (date ? 32 : 0) + 16;
   const sections = [
     {label:"改版內容", color:"#c9b5ff", columns:changeColumns,itemsPerColumn:changesPerColumn},
     {label:"版本活動", color:"#a8c8ff", columns:[state.events]}
   ].map(section => {
     const columns = section.columns.map((items,columnIndex) => items.map(({title,body},rowIndex) => {
       const number = columnIndex * (section.itemsPerColumn ?? 0) + rowIndex + 1;
-      const titles = wrap(number + ". " + title,cellWidth - 2 * cellInset,font(24,750));
-      const details = body.trim() ? wrap(body,cellWidth - 2 * cellInset,font(18)) : [];
-      return {titles,details,height:2 * cellInset + titles.length * 30 +
-        (details.length ? 4 + details.length * 25 : 0)};
+      const titles = wrap(number + ". " + title,cellWidth - 2 * cellInset,font(28,750));
+      const details = body.trim() ? wrap(body,cellWidth - 2 * cellInset,font(21)) : [];
+      return {titles,details,height:2 * cellInset + titles.length * 35 +
+        (details.length ? 4 + details.length * 28 : 0)};
     }));
     const rowCount = Math.max(1,...columns.map(column => column.length));
     const rowHeights = Array.from({length:rowCount},(_, rowIndex) =>
@@ -480,11 +480,13 @@ function makeSummaryImage(roadmap) {
       width:columns.length * cellWidth + (columns.length - 1) * cellGap,
       height:rowHeights.reduce((sum,rowHeight)=>sum+rowHeight,0)};
   });
-  const gridY = startY + 52;
+  const gridY = startY + 58;
   const gridBottom = gridY + Math.max(...sections.map(section => section.height));
   const roadmapY = gridBottom + 24;
-  const roadmapWidth = width - 2 * padding;
-  const roadmapHeight = roadmap ? Math.round(roadmapWidth * roadmap.naturalHeight / roadmap.naturalWidth) : 0;
+  const imageRatio = roadmap ? roadmap.naturalWidth / roadmap.naturalHeight : 1;
+  const imageHeightLimit = (roadmapY + verticalPadding) * 3 / 7;
+  const roadmapHeight = roadmap ? Math.floor(Math.min((width - 2 * padding) / imageRatio,imageHeightLimit)) : 0;
+  const roadmapWidth = roadmapHeight * imageRatio;
   const height = roadmap ? roadmapY + roadmapHeight + verticalPadding : gridBottom + verticalPadding;
   const scale = Math.min(1,16384 / width,16384 / height,Math.sqrt(16000000 / (width * height)));
   canvas.width = Math.max(1,Math.floor(width * scale));
@@ -505,33 +507,33 @@ function makeSummaryImage(roadmap) {
   }
 
   rect(0,0,width,height,colors.background);
-  lines(titleLines,padding,verticalPadding,font(44,750),colors.text,56);
-  if (date) lines([date],padding,verticalPadding + titleLines.length * 56,font(22),colors.secondary);
+  lines(titleLines,padding,verticalPadding,font(56,750),colors.text,68);
+  if (date) lines([date],padding,verticalPadding + titleLines.length * 68,font(22),colors.secondary);
 
   let sectionX = padding;
   for (const section of sections) {
-    rect(sectionX,startY,section.width,44,colors.header);
-    lines([section.label],sectionX + section.width / 2,startY + 6,font(27,750),section.color,30,"center");
+    rect(sectionX,startY,section.width,50,colors.header);
+    lines([section.label],sectionX + section.width / 2,startY + 6,font(31,750),section.color,30,"center");
     section.columns.forEach((column,columnIndex) => {
       const x = sectionX + columnIndex * (cellWidth + cellGap);
       let y = gridY;
       if (!column.length) {
         rect(x,y,cellWidth,section.rowHeights[0],colors.row);
-        lines(["尚無項目"],x + cellInset,y + cellInset,font(18),colors.secondary);
+        lines(["尚無項目"],x + cellInset,y + cellInset,font(21),colors.secondary);
       }
       column.forEach(({titles,details},rowIndex) => {
         const rowHeight = section.rowHeights[rowIndex];
         rect(x,y,cellWidth,rowHeight,rowIndex % 2 ? colors.alternate : colors.row);
         rect(x,y + rowHeight - 1,cellWidth,1,colors.line);
-        lines(titles,x + cellInset,y + cellInset,font(24,750),colors.text);
-        lines(details,x + cellInset,y + cellInset + titles.length * 30 + 4,font(18),colors.secondary,25);
+        lines(titles,x + cellInset,y + cellInset,font(28,750),colors.text,35);
+        lines(details,x + cellInset,y + cellInset + titles.length * 35 + 4,font(21),colors.secondary,28);
         y += rowHeight;
       });
     });
     sectionX += section.width + sectionGap;
   }
 
-  if (roadmap) draw.drawImage(roadmap,padding,roadmapY,roadmapWidth,roadmapHeight);
+  if (roadmap) draw.drawImage(roadmap,(width - roadmapWidth) / 2,roadmapY,roadmapWidth,roadmapHeight);
   return canvas;
 }
 
