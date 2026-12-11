@@ -41,14 +41,19 @@ dialog{width:min(520px,calc(100% - 28px));color:var(--ink);background:var(--surf
 [hidden]{display:none!important}
 @media(max-width:680px){.hero,.board{grid-template-columns:1fr}.site-nav ul{gap:2px 9px}}
 
-.entry-table{margin-top:12px;overflow:auto;border:1px solid #51466d;border-radius:9px}
-.entry-table table{width:100%;min-width:390px;border-collapse:collapse;background:var(--field);font-size:.875rem}
-.entry-table th,.entry-table td{padding:8px 9px;text-align:left;vertical-align:top;border-bottom:1px solid #51466d}
-.entry-table thead{background:var(--raised)}.entry-table tbody tr:last-child>*{border-bottom:0}
-.entry-table th:first-child,.entry-table td:first-child{width:3.2em;text-align:center;white-space:nowrap}
-.entry-table tbody th,.entry-table td{overflow-wrap:anywhere;white-space:pre-wrap}
-.entry-table tbody th{width:28%}.entry-table td:last-child{width:94px}
-.entry-table .actions{gap:4px;flex-wrap:nowrap}.entry-table button{min-height:36px;padding:4px 6px;white-space:nowrap}
+
+.board{grid-template-columns:minmax(0,var(--change-width,1fr)) minmax(0,1fr)}
+.entry-heading{text-align:center;background:var(--raised);border-radius:8px;padding:6px 10px}
+.board .panel>.actions{justify-content:space-between;margin-top:10px}
+.entry-grid{display:grid;grid-auto-columns:minmax(180px,1fr);gap:8px;overflow:auto;margin:12px 0 0;padding:3px;list-style:none;align-items:stretch}
+.entry-grid:empty{display:none}
+.entry-cell{min-width:0;background:var(--field);border:1px solid #51466d;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.entry-cell:nth-child(even){background:#252241}
+.entry-cell h3,.entry-cell p{overflow-wrap:anywhere;white-space:pre-wrap}
+.entry-cell p{color:var(--muted);font-size:.875rem}
+.entry-cell .actions{margin-top:auto;gap:4px}
+.entry-cell button{min-height:34px;padding:4px 7px}
+@media(max-width:680px){.board{grid-template-columns:minmax(0,1fr)}}
 .export-status{color:var(--muted);font-size:.875rem}
 .example-link{margin:0 0 10px;font-size:.875rem}.example-link a{color:var(--accent);text-underline-offset:3px}
 </style>
@@ -73,16 +78,16 @@ dialog{width:min(520px,calc(100% - 28px));color:var(--ink);background:var(--surf
 </header>
 <div class="board">
   <section class="panel changes" aria-labelledby="changesTitle">
-    <div class="panel-head"><h2 id="changesTitle">改版內容 <span class="count" id="changesCount"></span></h2><button class="primary" type="button" data-add="changes">新增改動</button></div>
-    <div class="entry-table" role="region" aria-label="改版內容表格" tabindex="0">
-      <table aria-labelledby="changesTitle"><thead><tr><th scope="col">序號</th><th scope="col">改版內容</th><th scope="col">詳細內容</th><th scope="col">操作</th></tr></thead><tbody id="changes"></tbody></table>
-    </div><p class="empty" id="changesEmpty">還沒有改版內容。</p>
+    <h2 class="entry-heading" id="changesTitle">改版內容</h2>
+    <div class="actions"><span class="count" id="changesCount"></span><button class="primary" type="button" data-add="changes">新增改動</button></div>
+    <ol class="entry-grid" id="changes" aria-labelledby="changesTitle"></ol>
+    <p class="empty" id="changesEmpty">還沒有改版內容。</p>
   </section>
   <section class="panel events" aria-labelledby="eventsTitle">
-    <div class="panel-head"><h2 id="eventsTitle">版本活動 <span class="count" id="eventsCount"></span></h2><button class="primary" type="button" data-add="events">新增活動</button></div>
-    <div class="entry-table" role="region" aria-label="版本活動表格" tabindex="0">
-      <table aria-labelledby="eventsTitle"><thead><tr><th scope="col">序號</th><th scope="col">版本活動</th><th scope="col">詳細內容</th><th scope="col">操作</th></tr></thead><tbody id="events"></tbody></table>
-    </div><p class="empty" id="eventsEmpty">還沒有版本活動。</p>
+    <h2 class="entry-heading" id="eventsTitle">版本活動</h2>
+    <div class="actions"><span class="count" id="eventsCount"></span><button class="primary" type="button" data-add="events">新增活動</button></div>
+    <ol class="entry-grid" id="events" aria-labelledby="eventsTitle"></ol>
+    <p class="empty" id="eventsEmpty">還沒有版本活動。</p>
   </section>
 </div>
 <section class="panel roadmap" aria-labelledby="roadmapTitle">
@@ -112,6 +117,7 @@ if (isExample) {
   $("exampleLink").href = location.pathname;
   $("exampleLink").textContent = "返回我的改版紀錄";
 }
+const changesPerColumn = 10;
 const groups = {changes:"改動",events:"活動"};
 let state = isExample ? {
   "name": "KMS 06/13 OVERDRIVE Showcase 速覽",
@@ -286,18 +292,30 @@ function openEditor(group, index = -1) {
 
 function render(group) {
   const items = state[group];
+  if (group === "changes") {
+    const columns = Math.max(1,Math.ceil(items.length / changesPerColumn));
+    document.querySelector(".board").style.setProperty("--change-width",Math.min(columns,4) + "fr");
+  }
   $(group+"Count").textContent = items.length + " 筆";
   $(group+"Empty").hidden = items.length > 0;
   $(group).replaceChildren(...items.map(({title,body}, index) => {
-    const row = document.createElement("tr");
-    const number = document.createElement("td");
-    number.textContent = index + 1;
-    const heading = document.createElement("th");
-    heading.scope = "row";
-    heading.textContent = title;
-    const detail = document.createElement("td");
-    detail.textContent = body || "—";
-    const controls = document.createElement("td");
+    const row = document.createElement("li");
+    row.className = "entry-cell";
+    if (group === "changes") {
+      row.style.gridColumn = Math.floor(index / changesPerColumn) + 1;
+      row.style.gridRow = index % changesPerColumn + 1;
+    } else {
+      row.style.gridColumn = 1;
+      row.style.gridRow = index + 1;
+    }
+    const heading = document.createElement("h3");
+    heading.textContent = (index + 1) + ". " + title;
+    row.append(heading);
+    if (body.trim()) {
+      const detail = document.createElement("p");
+      detail.textContent = body;
+      row.append(detail);
+    }
     const actions = document.createElement("div");
     actions.className = "actions";
     const edit = document.createElement("button");
@@ -318,8 +336,7 @@ function render(group) {
       }
     };
     actions.append(edit,remove);
-    controls.append(actions);
-    row.append(number,heading,detail,controls);
+    row.append(actions);
     return row;
   }));
 }
@@ -423,7 +440,6 @@ function makeSummaryImage(roadmap) {
   const sectionGap = 24;
   const cellGap = 8;
   const cellInset = 14;
-  const changesPerColumn = 10;
   const changeColumns = [];
   for (let index = 0; index < state.changes.length; index += changesPerColumn) {
     changeColumns.push(state.changes.slice(index,index + changesPerColumn));
