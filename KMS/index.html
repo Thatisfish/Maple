@@ -50,6 +50,7 @@ dialog{width:min(520px,calc(100% - 28px));color:var(--ink);background:var(--surf
 .entry-table tbody th{width:28%}.entry-table td:last-child{width:94px}
 .entry-table .actions{gap:4px;flex-wrap:nowrap}.entry-table button{min-height:36px;padding:4px 6px;white-space:nowrap}
 .export-status{color:var(--muted);font-size:.875rem}
+.example-link{margin:0 0 10px;font-size:.875rem}.example-link a{color:var(--accent);text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -61,6 +62,7 @@ dialog{width:min(520px,calc(100% - 28px));color:var(--ink);background:var(--surf
   </ul>
 </nav>
 <main>
+  <p class="example-link"><a id="exampleLink" href="?sample=overdrive">開啟附圖範例</a></p>
 <header class="hero">
   <div><h1>KMS 改版</h1><p class="intro">整理發布會的更新重點、活動與 Roadmap。</p></div>
   <form id="showcase" class="fields">
@@ -104,9 +106,145 @@ dialog{width:min(520px,calc(100% - 28px));color:var(--ink);background:var(--surf
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const key = "maple-kms-showcase-v1";
+const isExample = new URLSearchParams(location.search).get("sample") === "overdrive";
+const key = isExample ? "maple-kms-showcase-example-v1" : "maple-kms-showcase-v1";
+if (isExample) {
+  $("exampleLink").href = location.pathname;
+  $("exampleLink").textContent = "返回我的改版紀錄";
+}
 const groups = {changes:"改動",events:"活動"};
-let state = {name:"", date:"", changes:[], events:[]};
+let state = isExample ? {
+  "name": "KMS 06/13 OVERDRIVE Showcase 速覽",
+  "date": "",
+  "changes": [
+    {
+      "title": "新職業－誓言之主 蕾妮",
+      "body": ""
+    },
+    {
+      "title": "六轉三技",
+      "body": ""
+    },
+    {
+      "title": "新 BOSS－貝蘿娜",
+      "body": "280 級，3 人"
+    },
+    {
+      "title": "BOSS 血量與攻略時間調整",
+      "body": "砍 2/3"
+    },
+    {
+      "title": "怪物經驗調整",
+      "body": ""
+    },
+    {
+      "title": "奧術每日與每週需求調降",
+      "body": ""
+    },
+    {
+      "title": "史詩副本調整",
+      "body": "剩下 5 個關卡"
+    },
+    {
+      "title": "戰地改善",
+      "body": "不用排圖"
+    },
+    {
+      "title": "開放聯盟冠軍 5",
+      "body": ""
+    },
+    {
+      "title": "公會帳號化",
+      "body": "最多 6 個角色同公會"
+    },
+    {
+      "title": "技能加點調整",
+      "body": "會隨等級自動加點"
+    },
+    {
+      "title": "靈魂上限調整至 30",
+      "body": "275 開 25，290 開 30"
+    },
+    {
+      "title": "AUT 狩獵場改善",
+      "body": ""
+    },
+    {
+      "title": "新增機器人和勳章包包",
+      "body": ""
+    },
+    {
+      "title": "新增自動洗內潛",
+      "body": ""
+    },
+    {
+      "title": "新角色預設",
+      "body": "透明度、稱號、特效核心、傷害字型"
+    },
+    {
+      "title": "頂傷開放至 10 兆",
+      "body": ""
+    },
+    {
+      "title": "槌類道具使用調整",
+      "body": "同一件裝備只要用一次就能無限用"
+    },
+    {
+      "title": "P 寵效果改善",
+      "body": "滿多東西的"
+    },
+    {
+      "title": "練習模式改善",
+      "body": "可以選階段進入"
+    },
+    {
+      "title": "拍賣場改善",
+      "body": "解析度不會再變小"
+    },
+    {
+      "title": "可以一邊狩獵、一邊逛拍賣",
+      "body": ""
+    },
+    {
+      "title": "手機自動狩獵…？",
+      "body": "附圖以問號標示"
+    }
+  ],
+  "events": [
+    {
+      "title": "版本活動－最後使命",
+      "body": "登入自動簽到"
+    },
+    {
+      "title": "燃燒 BEYOND",
+      "body": "260～280（1+1）"
+    },
+    {
+      "title": "究極衝刺",
+      "body": "200～260 提供 50 倍經驗"
+    },
+    {
+      "title": "裝備燃燒 PLUS",
+      "body": ""
+    },
+    {
+      "title": "創世通行證",
+      "body": ""
+    },
+    {
+      "title": "創世通行證 PLUS",
+      "body": ""
+    },
+    {
+      "title": "挑戰者 S4",
+      "body": "免費給 30 雙面神，達到挑戰者可以帶回本服"
+    },
+    {
+      "title": "挑戰者專屬 Boss－梅林",
+      "body": ""
+    }
+  ]
+} : {name:"", date:"", changes:[], events:[]};
 let editing = null;
 let imageURL = "";
 let imageBusy = false;
@@ -210,7 +348,7 @@ $("entryForm").addEventListener("submit", event => {
 Object.keys(groups).forEach(render);
 
 const db = new Promise((resolve,reject) => {
-  const request = indexedDB.open("maple-kms-roadmap",1);
+  const request = indexedDB.open(isExample ? "maple-kms-roadmap-example" : "maple-kms-roadmap",1);
   request.onupgradeneeded = () => request.result.createObjectStore("assets");
   request.onsuccess = () => resolve(request.result);
   request.onerror = () => reject(request.error);
@@ -324,11 +462,12 @@ function makeSummaryImage(roadmap) {
   const titleLines = wrap(title,width - 2 * padding,font(44,750));
   const startY = padding + titleLines.length * 56 + (date ? 32 : 0) + 16;
   const sections = [
-    {label:"改版內容", color:"#c9b5ff", columns:changeColumns},
+    {label:"改版內容", color:"#c9b5ff", columns:changeColumns,itemsPerColumn:changesPerColumn},
     {label:"版本活動", color:"#a8c8ff", columns:[state.events]}
   ].map(section => {
-    const columns = section.columns.map(items => items.map(({title,body}) => {
-      const titles = wrap(title,cellWidth - 2 * cellInset,font(24,750));
+    const columns = section.columns.map((items,columnIndex) => items.map(({title,body},rowIndex) => {
+      const number = columnIndex * (section.itemsPerColumn ?? 0) + rowIndex + 1;
+      const titles = wrap(number + ". " + title,cellWidth - 2 * cellInset,font(24,750));
       const details = body.trim() ? wrap(body,cellWidth - 2 * cellInset,font(18)) : [];
       return {titles,details,height:2 * cellInset + titles.length * 30 +
         (details.length ? 4 + details.length * 25 : 0)};
