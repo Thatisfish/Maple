@@ -465,8 +465,8 @@ function makeSummaryImage(roadmap) {
   const draw = canvas.getContext("2d");
   if (!draw) throw new Error("Canvas unavailable");
   const font = (size, weight = 400) => weight + " " + size + 'px system-ui, "Microsoft JhengHei", sans-serif';
-  const colors = {background:"#16152a", header:"#362f59", line:"#51466d",
-    row:"#201e39", alternate:"#252241", text:"#ece5f7", secondary:"#d0c6df"};
+  const colors = {background:"#0a0c11", header:"#151d27", line:"#34424f",
+    row:"#10161e", alternate:"#141c26", text:"#f1f4fa", secondary:"#b8c4d3"};
 
   function wrap(text, maxWidth, style) {
     draw.font = style;
@@ -490,8 +490,8 @@ function makeSummaryImage(roadmap) {
   const titleLines = wrap(title,width - 2 * padding,font(56,750));
   const startY = verticalPadding + titleLines.length * 68 + (date ? 32 : 0) + 16;
   const sections = [
-    {label:"改版內容", color:"#c9b5ff", columns:changeColumns,itemsPerColumn:changesPerColumn},
-    {label:"版本活動", color:"#a8c8ff", columns:[state.events]}
+    {label:"改版內容", color:"#e2c4ff", columns:changeColumns,itemsPerColumn:changesPerColumn},
+    {label:"版本活動", color:"#a4ebe9", columns:[state.events]}
   ].map(section => {
     const columns = section.columns.map((items,columnIndex) => items.map(({title,body},rowIndex) => {
       const number = columnIndex * (section.itemsPerColumn ?? 0) + rowIndex + 1;
@@ -533,13 +533,25 @@ function makeSummaryImage(roadmap) {
     values.forEach((value,index) => draw.fillText(value,x,y + index * lineHeight));
   }
 
+  function iridescent(left,right) {
+    const gradient = draw.createLinearGradient(left,0,right,0);
+    gradient.addColorStop(0,"#f4d4ff");
+    gradient.addColorStop(0.32,"#c7aaff");
+    gradient.addColorStop(0.65,"#a5ceff");
+    gradient.addColorStop(1,"#a1f4e5");
+    return gradient;
+  }
+
   rect(0,0,width,height,colors.background);
-  lines(titleLines,padding,verticalPadding,font(56,750),colors.text,68);
+  draw.font = font(56,750);
+  const titleWidth = Math.max(1,...titleLines.map(line => draw.measureText(line).width));
+  lines(titleLines,padding,verticalPadding,font(56,750),iridescent(padding,padding+titleWidth),68);
   if (date) lines([date],padding,verticalPadding + titleLines.length * 68,font(22),colors.secondary);
 
   let sectionX = padding;
   for (const section of sections) {
     rect(sectionX,startY,section.width,50,colors.header);
+    rect(sectionX,startY,section.width,2,iridescent(sectionX,sectionX+section.width));
     lines([section.label],sectionX + section.width / 2,startY + 6,font(31,750),section.color,30,"center");
     section.columns.forEach((column,columnIndex) => {
       const x = sectionX + columnIndex * (cellWidth + cellGap);
