@@ -281,10 +281,20 @@ $("removeImage").addEventListener("click", async () => {
 });
 
 function makeSummaryImage(roadmap) {
-  const width = 1440;
   const padding = 32;
-  const gap = 24;
-  const columnWidth = (width - 2 * padding - gap) / 2;
+  const sectionGap = 24;
+  const cellGap = 8;
+  const cellInset = 14;
+  const changesPerColumn = 10;
+  const changeColumns = [];
+  for (let index = 0; index < state.changes.length; index += changesPerColumn) {
+    changeColumns.push(state.changes.slice(index,index + changesPerColumn));
+  }
+  if (!changeColumns.length) changeColumns.push([]);
+  const columnCount = changeColumns.length + 1;
+  const width = Math.max(1440,2 * padding + sectionGap +
+    columnCount * 320 + (columnCount - 2) * cellGap);
+  const cellWidth = (width - 2 * padding - sectionGap - (columnCount - 2) * cellGap) / columnCount;
   const canvas = document.createElement("canvas");
   const draw = canvas.getContext("2d");
   if (!draw) throw new Error("Canvas unavailable");
@@ -313,35 +323,44 @@ function makeSummaryImage(roadmap) {
   const date = $("showcaseDate").value;
   const titleLines = wrap(title,width - 2 * padding,font(44,750));
   const startY = padding + titleLines.length * 56 + (date ? 32 : 0) + 16;
-  const tables = [
-    {label:"改版內容", color:"#c9b5ff", items:state.changes},
-    {label:"版本活動", color:"#a8c8ff", items:state.events}
-  ].map(table => {
-    const rows = table.items.map(({title,body}) => {
-      const titles = wrap(title,184,font(22,700));
-      const details = wrap(body || "—",columnWidth - 48 - 210 - 24,font(21));
-      return {titles,details,height:Math.max(50, Math.max(titles.length,details.length) * 30 + 16)};
-    });
-    return {...table,rows,height:84 + (rows.length ? rows.reduce((sum,row)=>sum+row.height,0) : 50)};
+  const sections = [
+    {label:"改版內容", color:"#c9b5ff", columns:changeColumns},
+    {label:"版本活動", color:"#a8c8ff", columns:[state.events]}
+  ].map(section => {
+    const columns = section.columns.map(items => items.map(({title,body}) => {
+      const titles = wrap(title,cellWidth - 2 * cellInset,font(24,750));
+      const details = body.trim() ? wrap(body,cellWidth - 2 * cellInset,font(18)) : [];
+      return {titles,details,height:2 * cellInset + titles.length * 30 +
+        (details.length ? 4 + details.length * 25 : 0)};
+    }));
+    const rowCount = Math.max(1,...columns.map(column => column.length));
+    const rowHeights = Array.from({length:rowCount},(_, rowIndex) =>
+      Math.max(52,...columns.map(column => column[rowIndex]?.height ?? 0)));
+    return {...section,columns,rowHeights,
+      width:columns.length * cellWidth + (columns.length - 1) * cellGap,
+      height:rowHeights.reduce((sum,rowHeight)=>sum+rowHeight,0)};
   });
-  const roadmapY = startY + Math.max(...tables.map(table => table.height)) + 28;
+  const gridY = startY + 52;
+  const gridBottom = gridY + Math.max(...sections.map(section => section.height));
+  const roadmapY = gridBottom + 24;
   const roadmapWidth = width - 2 * padding;
   const roadmapHeight = roadmap ? Math.round(roadmapWidth * roadmap.naturalHeight / roadmap.naturalWidth) : 0;
-  const height = roadmap ? roadmapY + 46 + roadmapHeight + padding : roadmapY + 4;
-  const scale = Math.min(1, 16384 / height, Math.sqrt(16000000 / (width * height)));
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.ceil(height * scale);
-  draw.scale(scale,scale);
+  const height = roadmap ? roadmapY + roadmapHeight + padding : gridBottom + padding;
+  const scale = Math.min(1,16384 / width,16384 / height,Math.sqrt(16000000 / (width * height)));
+  canvas.width = Math.max(1,Math.floor(width * scale));
+  canvas.height = Math.max(1,Math.floor(height * scale));
+  draw.scale(canvas.width / width,canvas.height / height);
 
   function rect(x,y,w,h,color) {
     draw.fillStyle = color;
     draw.fillRect(x,y,w,h);
   }
 
-  function lines(values,x,y,style,color,lineHeight = 30) {
+  function lines(values,x,y,style,color,lineHeight = 30,align = "left") {
     draw.font = style;
     draw.fillStyle = color;
     draw.textBaseline = "top";
+    draw.textAlign = align;
     values.forEach((value,index) => draw.fillText(value,x,y + index * lineHeight));
   }
 
@@ -349,33 +368,30 @@ function makeSummaryImage(roadmap) {
   lines(titleLines,padding,padding,font(44,750),colors.text,56);
   if (date) lines([date],padding,padding + titleLines.length * 56,font(22),colors.secondary);
 
-  tables.forEach(({label,color,rows},index) => {
-    const x = padding + index * (columnWidth + gap);
-    const titleX = x + 58;
-    const detailX = x + 268;
-    lines([label],x,startY + 4,font(27,750),color);
-    rect(x,startY + 40,columnWidth,44,colors.header);
-    [["#",x+12],[label,titleX],["詳細內容",detailX]].forEach(([label,left]) =>
-      lines([label],left,startY+50,font(20,700),colors.text));
-    let y = startY + 84;
-    if (!rows.length) {
-      rect(x,y,columnWidth,50,colors.row);
-      lines(["尚無項目"],x+12,y+12,font(20),colors.secondary);
-    }
-    rows.forEach(({titles,details,height},rowIndex) => {
-      rect(x,y,columnWidth,height,rowIndex % 2 ? colors.alternate : colors.row);
-      rect(x,y+height-1,columnWidth,1,colors.line);
-      lines([String(rowIndex+1)],x+12,y+10,font(20),colors.secondary);
-      lines(titles,titleX,y+10,font(22,700),colors.text);
-      lines(details,detailX,y+10,font(21),colors.secondary);
-      y += height;
+  let sectionX = padding;
+  for (const section of sections) {
+    rect(sectionX,startY,section.width,44,colors.header);
+    lines([section.label],sectionX + section.width / 2,startY + 6,font(27,750),section.color,30,"center");
+    section.columns.forEach((column,columnIndex) => {
+      const x = sectionX + columnIndex * (cellWidth + cellGap);
+      let y = gridY;
+      if (!column.length) {
+        rect(x,y,cellWidth,section.rowHeights[0],colors.row);
+        lines(["尚無項目"],x + cellInset,y + cellInset,font(18),colors.secondary);
+      }
+      column.forEach(({titles,details},rowIndex) => {
+        const rowHeight = section.rowHeights[rowIndex];
+        rect(x,y,cellWidth,rowHeight,rowIndex % 2 ? colors.alternate : colors.row);
+        rect(x,y + rowHeight - 1,cellWidth,1,colors.line);
+        lines(titles,x + cellInset,y + cellInset,font(24,750),colors.text);
+        lines(details,x + cellInset,y + cellInset + titles.length * 30 + 4,font(18),colors.secondary,25);
+        y += rowHeight;
+      });
     });
-  });
-
-  if (roadmap) {
-    lines(["Roadmap"],padding,roadmapY,font(27,750),colors.text);
-    draw.drawImage(roadmap,padding,roadmapY+46,roadmapWidth,roadmapHeight);
+    sectionX += section.width + sectionGap;
   }
+
+  if (roadmap) draw.drawImage(roadmap,padding,roadmapY,roadmapWidth,roadmapHeight);
   return canvas;
 }
 
