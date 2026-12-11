@@ -431,8 +431,8 @@ function makeSummaryImage(roadmap) {
   }
   if (!changeColumns.length) changeColumns.push([]);
   const columnCount = changeColumns.length + 1;
-  const width = Math.max(1600,2 * padding + sectionGap +
-    columnCount * 320 + (columnCount - 2) * cellGap);
+  const width = Math.max(2160,2 * padding + sectionGap +
+    columnCount * 420 + (columnCount - 2) * cellGap);
   const cellWidth = (width - 2 * padding - sectionGap - (columnCount - 2) * cellGap) / columnCount;
   const canvas = document.createElement("canvas");
   const draw = canvas.getContext("2d");
