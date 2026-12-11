@@ -566,7 +566,8 @@ function makeSummaryImage(roadmap) {
         const rowHeight = section.rowHeights[rowIndex];
         rect(x,y,cellWidth,rowHeight,rowIndex % 2 ? colors.alternate : colors.row);
         rect(x,y + rowHeight - 1,cellWidth,1,colors.line);
-        lines(titles,x + cellInset,y + cellInset,font(28,750),colors.text,35);
+        const titleTop = details.length ? y + cellInset : y + (rowHeight - titles.length * 35) / 2;
+        lines(titles,x + cellInset,titleTop,font(28,750),colors.text,35);
         lines(details,x + cellInset,y + cellInset + titles.length * 35 + 4,font(21),colors.secondary,28);
         y += rowHeight;
       });
