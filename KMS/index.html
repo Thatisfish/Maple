@@ -51,7 +51,7 @@ dialog{width:min(520px,calc(100% - 28px));color:var(--ink);background:var(--surf
 .entry-table th:first-child,.entry-table td:first-child{width:3.2em;text-align:center;white-space:nowrap}
 .entry-table tbody th,.entry-table td{overflow-wrap:anywhere;white-space:pre-wrap}
 .entry-table tbody th{width:28%}.entry-table td:last-child{width:94px}
-.entry-table .actions{gap:4px;flex-wrap:nowrap}.entry-table button{min-height:36px;padding:4px 6px;white-space:nowrap}
+.entry-table .actions{display:grid;grid-template-columns:repeat(2,max-content);gap:4px}.entry-table button{min-height:36px;padding:4px 6px;white-space:nowrap}
 .export-status{color:var(--muted);font-size:.875rem}
 .example-link{margin:0 0 10px;font-size:.875rem}.example-link a{color:var(--accent);text-underline-offset:3px}
 
@@ -318,6 +318,20 @@ function render(group) {
   const items = state[group];
   $(group+"Count").textContent = items.length + " 筆";
   $(group+"Empty").hidden = items.length > 0;
+  function move(index,step) {
+    const destination = index + step;
+    if (destination < 0 || destination >= items.length) return;
+    const reordered = items.slice();
+    [reordered[index],reordered[destination]] = [reordered[destination],reordered[index]];
+    if (!save({...state,[group]:reordered})) return;
+    render(group);
+    const row = $(group).children[destination];
+    const direction = step < 0 ? "up" : "down";
+    const opposite = step < 0 ? "down" : "up";
+    const same = row.querySelector('[data-move="' + direction + '"]');
+    (same.disabled ? row.querySelector('[data-move="' + opposite + '"]') : same).focus();
+  }
+
   $(group).replaceChildren(...items.map(({title,body}, index) => {
     const row = document.createElement("tr");
     const number = document.createElement("td");
@@ -347,7 +361,17 @@ function render(group) {
         document.querySelector('[data-add="' + group + '"]').focus();
       }
     };
-    actions.append(edit,remove);
+    const moveButtons = [[-1,"up","上移"],[1,"down","下移"]].map(([step,direction,label]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.dataset.move = direction;
+      button.setAttribute("aria-label",label + " " + title);
+      button.disabled = index + step < 0 || index + step >= items.length;
+      button.onclick = () => move(index,step);
+      return button;
+    });
+    actions.append(edit,remove,...moveButtons);
     controls.append(actions);
     row.append(number,heading,detail,controls);
     return row;
