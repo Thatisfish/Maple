@@ -495,7 +495,7 @@ function makeSummaryImage(roadmap) {
   const sectionGap = 16;
   const cellGap = 8;
   const cellInset = 14;
-  const changesPerColumn = 10;
+  const changesPerColumn = 12;
   const changeColumns = [];
   for (let index = 0; index < state.changes.length; index += changesPerColumn) {
     changeColumns.push(state.changes.slice(index,index + changesPerColumn));
@@ -562,7 +562,8 @@ function makeSummaryImage(roadmap) {
   const creditY = gridBottom + 10;
   const roadmapY = creditY + 26;
   const imageRatio = roadmap ? roadmap.naturalWidth / roadmap.naturalHeight : 1;
-  const imageHeightLimit = (roadmapY + verticalPadding) * 3 / 7;
+  const roadmapShare = 0.34;
+  const imageHeightLimit = (roadmapY + verticalPadding) * roadmapShare / (1 - roadmapShare);
   const roadmapWidth = width - 2 * padding;
   const roadmapHeight = roadmap ? Math.max(1,Math.floor(Math.min(roadmapWidth / imageRatio,imageHeightLimit))) : 0;
   const height = roadmap ? roadmapY + roadmapHeight + verticalPadding : creditY + 20 + verticalPadding;
