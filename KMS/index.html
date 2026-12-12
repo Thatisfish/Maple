@@ -536,12 +536,14 @@ function makeSummaryImage(roadmap) {
   });
   const gridY = startY + 58;
   const gridBottom = gridY + Math.max(...sections.map(section => section.height));
-  const roadmapY = gridBottom + 24;
+  const credit = "Edited by沐瑀嫣";
+  const creditY = gridBottom + 10;
+  const roadmapY = creditY + 26;
   const imageRatio = roadmap ? roadmap.naturalWidth / roadmap.naturalHeight : 1;
   const imageHeightLimit = (roadmapY + verticalPadding) * 3 / 7;
   const roadmapWidth = width - 2 * padding;
   const roadmapHeight = roadmap ? Math.max(1,Math.floor(Math.min(roadmapWidth / imageRatio,imageHeightLimit))) : 0;
-  const height = roadmap ? roadmapY + roadmapHeight + verticalPadding : gridBottom + verticalPadding;
+  const height = roadmap ? roadmapY + roadmapHeight + verticalPadding : creditY + 20 + verticalPadding;
   const scale = Math.min(1,16384 / width,16384 / height,Math.sqrt(16000000 / (width * height)));
   canvas.width = Math.max(1,Math.floor(width * scale));
   canvas.height = Math.max(1,Math.floor(height * scale));
@@ -589,19 +591,20 @@ function makeSummaryImage(roadmap) {
         rect(x,y,cellWidth,section.rowHeights[0],colors.row);
         lines(["尚無項目"],x + cellInset,y + cellInset,font(21),colors.secondary);
       }
-      column.forEach(({titles,details},rowIndex) => {
+      column.forEach(({titles,details,height:cellHeight},rowIndex) => {
         const rowHeight = section.rowHeights[rowIndex];
         rect(x,y,cellWidth,rowHeight,rowIndex % 2 ? colors.alternate : colors.row);
         rect(x,y + rowHeight - 1,cellWidth,1,colors.line);
-        const titleTop = details.length ? y + cellInset : y + (rowHeight - titles.length * 35) / 2;
+        const titleTop = y + cellInset + (rowHeight - cellHeight) / 2;
         lines(titles,x + cellInset,titleTop,font(28,750),colors.text,35);
-        lines(details,x + cellInset,y + cellInset + titles.length * 35 + 4,font(21),colors.secondary,28);
+        lines(details,x + cellInset,titleTop + titles.length * 35 + 4,font(21),colors.secondary,28);
         y += rowHeight;
       });
     });
     sectionX += section.width + sectionGap;
   }
 
+  lines([credit],width - padding,creditY,font(16),colors.secondary,20,"right");
   if (roadmap) draw.drawImage(roadmap,padding,roadmapY,roadmapWidth,roadmapHeight);
   return canvas;
 }
@@ -616,7 +619,7 @@ $("exportPng").addEventListener("click", async () => {
     const image = preview.hidden ? null : new Image();
     if (image) { image.src = preview.src; await image.decode(); }
     if (document.fonts) {
-      const sample = ["KMS 改版內容版本活動尚無項目",
+      const sample = ["KMS 改版內容版本活動尚無項目沐瑀嫣",
         $("showcaseName").value, ...[...state.changes,...state.events].flatMap(({title,body}) => [title,body])
       ].join("");
       const chineseText = [...new Set([...sample].filter(char => char.codePointAt(0) > 127))].join("");
