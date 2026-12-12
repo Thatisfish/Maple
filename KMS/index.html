@@ -89,6 +89,9 @@ button.primary{background:linear-gradient(108deg,#e8c1fc,#a8ccff 55%,#9cebe1);co
 #historyDetail li{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:8px}
 #historyDetail img{width:100%;height:auto;margin-top:12px}
 #historyList{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:8px;padding:8px}
+#historyPreview{margin-top:12px}
+#historyPreview canvas{display:block;width:100%;height:auto;border:1px solid var(--edge);border-radius:8px}
+#historyPreviewStatus:not(:empty){margin-top:6px}
 </style>
 </head>
 <body>
@@ -145,6 +148,11 @@ button.primary{background:linear-gradient(108deg,#e8c1fc,#a8ccff 55%,#9cebe1);co
   <div class="panel-head"><h2 id="historyTitle">歷史紀錄</h2><button id="closeHistory" type="button">關閉</button></div>
   <label>選擇發布會<select id="historyList"></select></label>
   <p id="historyStatus" class="subtle" role="status"></p>
+  <section id="historyPreview" aria-labelledby="historyPreviewTitle" hidden>
+    <h3 id="historyPreviewTitle">PNG 預覽</h3>
+    <p id="historyPreviewStatus" class="subtle" role="status"></p>
+    <div id="historyCanvas"></div>
+  </section>
   <div id="historyDetail" hidden>
     <h3 id="historyName"></h3><p id="historyDate" class="subtle"></p>
     <section><h3>改版內容</h3><ol id="historyChanges"></ol></section>
@@ -520,6 +528,7 @@ function readShowcaseFields() {
 
 let historyRecords = [];
 let historyImageURL = "";
+let historyPreviewRequest = 0;
 function clearHistoryImage() {
   if (historyImageURL) URL.revokeObjectURL(historyImageURL);
   historyImageURL = "";
@@ -527,10 +536,35 @@ function clearHistoryImage() {
   $("historyImage").hidden = true;
 }
 
+async function showHistoryPreview(record) {
+  const request = ++historyPreviewRequest;
+  $("historyCanvas").replaceChildren();
+  $("historyPreview").hidden = !record;
+  if (!record) return;
+  $("historyPreviewStatus").textContent = "正在製作預覽…";
+  const roadmapURL = record.roadmap ? URL.createObjectURL(record.roadmap) : "";
+  try {
+    const image = roadmapURL ? new Image() : null;
+    if (image) { image.src = roadmapURL; await image.decode(); }
+    await loadExportFonts(record.data);
+    if (request !== historyPreviewRequest || !$("historyDialog").open) return;
+    const canvas = makeSummaryImage(image,record.data);
+    canvas.setAttribute("role","img");
+    canvas.setAttribute("aria-label",(record.data.name || "KMS 改版") + " 的 PNG 預覽");
+    $("historyCanvas").append(canvas);
+    $("historyPreviewStatus").textContent = "";
+  } catch {
+    if (request === historyPreviewRequest) $("historyPreviewStatus").textContent = "無法製作 PNG 預覽，仍可查看下方的封存內容。";
+  } finally {
+    if (roadmapURL) URL.revokeObjectURL(roadmapURL);
+  }
+}
+
 function renderHistory() {
   clearHistoryImage();
   const record = historyRecords[Number($("historyList").value)];
   $("historyDetail").hidden = !record;
+  showHistoryPreview(record);
   if (!record) return;
   const saved = record.data;
   $("historyName").textContent = saved.name || "未命名發布會";
@@ -563,6 +597,7 @@ $("openHistory").onclick = async () => {
   $("historyList").replaceChildren();
   $("historyList").disabled = true;
   $("historyDetail").hidden = true;
+  showHistoryPreview(null);
   $("historyDialog").showModal();
   try {
     historyRecords = await imageStore("readonly",store =>
@@ -578,7 +613,10 @@ $("openHistory").onclick = async () => {
 };
 $("historyList").onchange = renderHistory;
 $("closeHistory").onclick = () => $("historyDialog").close();
-$("historyDialog").onclose = clearHistoryImage;
+$("historyDialog").onclose = () => {
+  clearHistoryImage();
+  showHistoryPreview(null);
+};
 
 $("archiveShowcase").onclick = async () => {
   if (imageBusy) return;
@@ -609,7 +647,19 @@ $("archiveShowcase").onclick = async () => {
   finally { main.inert = false; }
 };
 
-function makeSummaryImage(roadmap) {
+async function loadExportFonts(data) {
+  if (!document.fonts) return;
+  const sample = ["KMS 改版內容版本活動尚無項目沐瑀嫣",
+    data.name, ...[...data.changes,...data.events].flatMap(({title,body}) => [title,body])
+  ].join("");
+  const chineseText = [...new Set([...sample].filter(char => char.codePointAt(0) > 127))].join("");
+  await Promise.allSettled([400,750].flatMap(weight => [
+    document.fonts.load(weight + ' 28px "TASA Explorer"', "KMS Showcase 0123456789"),
+    document.fonts.load(weight + ' 28px "Noto Sans TC"', chineseText)
+  ]));
+}
+
+function makeSummaryImage(roadmap,data) {
   const padding = 18;
   const verticalPadding = 32;
   const sectionGap = 16;
@@ -617,8 +667,8 @@ function makeSummaryImage(roadmap) {
   const cellInset = 14;
   const changesPerColumn = 12;
   const changeColumns = [];
-  for (let index = 0; index < state.changes.length; index += changesPerColumn) {
-    changeColumns.push(state.changes.slice(index,index + changesPerColumn));
+  for (let index = 0; index < data.changes.length; index += changesPerColumn) {
+    changeColumns.push(data.changes.slice(index,index + changesPerColumn));
   }
   if (!changeColumns.length) changeColumns.push([]);
   const columnCount = changeColumns.length + 1;
@@ -649,13 +699,13 @@ function makeSummaryImage(roadmap) {
     });
   }
 
-  const title = $("showcaseName").value.trim() || "KMS 改版";
-  const date = $("showcaseDate").value;
+  const title = data.name || "KMS 改版";
+  const date = data.date;
   const titleLines = wrap(title,width - 2 * padding,font(68,750));
   const startY = verticalPadding + titleLines.length * 82 + (date ? 32 : 0) + 16;
   const sections = [
     {label:"改版內容", color:"#e2c4ff", columns:changeColumns,itemsPerColumn:changesPerColumn},
-    {label:"版本活動", color:"#a4ebe9", columns:[state.events]}
+    {label:"版本活動", color:"#a4ebe9", columns:[data.events]}
   ].map(section => {
     const columns = section.columns.map((items,columnIndex) => items.map(({title,body},rowIndex) => {
       const number = columnIndex * (section.itemsPerColumn ?? 0) + rowIndex + 1;
@@ -766,21 +816,13 @@ $("exportPng").addEventListener("click", async () => {
     const preview = $("roadmapImage");
     const image = preview.hidden ? null : new Image();
     if (image) { image.src = preview.src; await image.decode(); }
-    if (document.fonts) {
-      const sample = ["KMS 改版內容版本活動尚無項目沐瑀嫣",
-        $("showcaseName").value, ...[...state.changes,...state.events].flatMap(({title,body}) => [title,body])
-      ].join("");
-      const chineseText = [...new Set([...sample].filter(char => char.codePointAt(0) > 127))].join("");
-      await Promise.allSettled([400,750].flatMap(weight => [
-        document.fonts.load(weight + ' 28px "TASA Explorer"', "KMS Showcase 0123456789"),
-        document.fonts.load(weight + ' 28px "Noto Sans TC"', chineseText)
-      ]));
-    }
-    const canvas = makeSummaryImage(image);
+    const data = {...state,...readShowcaseFields()};
+    await loadExportFonts(data);
+    const canvas = makeSummaryImage(image,data);
     const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
     if (!blob) throw new Error("PNG unavailable");
     const url = URL.createObjectURL(blob);
-    const title = $("showcaseName").value.trim().replace(/[<>:"/\\|?*]/g,"-");
+    const title = data.name.replace(/[<>:"/\\|?*]/g,"-");
     const link = document.createElement("a");
     link.href = url;
     link.download = (title || "KMS-改版") + ".png";
