@@ -56,10 +56,9 @@ dialog{width:min(520px,calc(100% - 28px));color:var(--ink);background:var(--surf
 .example-link{margin:0 0 10px;font-size:.875rem}.example-link a{color:var(--accent);text-underline-offset:3px}
 
 /* Iridescent showcase accents on the KMS workspace. */
-body{min-height:100vh;background:#3d5489 linear-gradient(108deg,#356c86 0%,#405f92 44%,#4b4181 100%) no-repeat fixed}
-.example-link a,.hint,#status{color:#f4f7ff}
-#status.error{color:#fff1f3}
-@media(max-width:680px){body{background-attachment:scroll}}
+body{background:
+  radial-gradient(ellipse at 92% 4%,#16262d 0,transparent 31rem),
+  radial-gradient(ellipse at 3% 21%,#1d1527 0,transparent 29rem),var(--page)}
 .site-nav{background:#0c0f14;border-color:#2a3540}
 .site-nav a[aria-current="page"]{box-shadow:none;background:linear-gradient(90deg,#d9aeff,#8ee8ea) bottom/100% 2px no-repeat}
 .site-nav a:hover{background-color:#202832}
@@ -80,6 +79,7 @@ body{min-height:100vh;background:#3d5489 linear-gradient(108deg,#356c86 0%,#405f
     linear-gradient(100deg,#8ce6e7,#56667c) border-box}
 .entry-table,.entry-table th,.entry-table td,.roadmap-frame{border-color:#34424f}
 button.primary{background:linear-gradient(108deg,#e8c1fc,#a8ccff 55%,#9cebe1);color:#10131b}
+.example-link a{color:#c1d7ff}
 @media(forced-colors:active){.hero h1{color:CanvasText;background:none}}
 </style>
 </head>
@@ -468,7 +468,7 @@ function makeSummaryImage(roadmap) {
   const draw = canvas.getContext("2d");
   if (!draw) throw new Error("Canvas unavailable");
   const font = (size, weight = 400) => weight + " " + size + 'px "TASA Explorer", "Noto Sans TC", system-ui, "Microsoft JhengHei", sans-serif';
-  const colors = {header:"#151d27", line:"#34424f",
+  const colors = {background:"#0a0c11", header:"#151d27", line:"#34424f",
     row:"#10161e", alternate:"#141c26", text:"#f1f4fa", secondary:"#b8c4d3"};
 
   function wrap(text, maxWidth, style) {
@@ -545,11 +545,7 @@ function makeSummaryImage(roadmap) {
     return gradient;
   }
 
-  const background = draw.createLinearGradient(0,0,width,height * 0.25);
-  background.addColorStop(0,"#356c86");
-  background.addColorStop(0.44,"#405f92");
-  background.addColorStop(1,"#4b4181");
-  rect(0,0,width,height,background);
+  rect(0,0,width,height,colors.background);
   draw.font = font(68,750);
   const titleWidth = Math.max(1,...titleLines.map(line => draw.measureText(line).width));
   const titleCenter = width / 2;
