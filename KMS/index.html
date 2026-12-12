@@ -81,6 +81,8 @@ body{background:
 button.primary{background:linear-gradient(108deg,#e8c1fc,#a8ccff 55%,#9cebe1);color:#10131b}
 .example-link a{color:#c1d7ff}
 @media(forced-colors:active){.hero h1{color:CanvasText;background:none}}
+.detail-small{font-size:.8em;color:var(--muted);line-height:1.45}
+.format-hint{font-size:.875rem;color:var(--muted);font-weight:400}
 </style>
 </head>
 <body>
@@ -129,7 +131,7 @@ button.primary{background:linear-gradient(108deg,#e8c1fc,#a8ccff 55%,#9cebe1);co
   <form id="entryForm">
     <h2 id="editorTitle"></h2>
     <label>標題<input id="entryTitle" maxlength="120" required></label>
-    <label>詳細內容<textarea id="entryBody" maxlength="4000"></textarea></label>
+    <label>詳細內容<textarea id="entryBody" maxlength="4000" aria-describedby="formatHint"></textarea><span class="format-hint" id="formatHint">在行首輸入 <code>-#</code> 可顯示小字。</span></label>
     <div class="actions"><button class="primary" type="submit">儲存</button><button type="button" id="cancelEntry">取消</button></div>
   </form>
 </dialog>
@@ -314,6 +316,14 @@ function openEditor(group, index = -1) {
   $("entryTitle").focus();
 }
 
+function detailLines(body) {
+  if (!body.trim()) return [];
+  return body.split(/\r?\n/).map(line => {
+    const small = line.startsWith("-#");
+    return {small,text:small ? line.slice(2).trimStart() : line};
+  });
+}
+
 function render(group) {
   const items = state[group];
   $(group+"Count").textContent = items.length + " 筆";
@@ -340,7 +350,14 @@ function render(group) {
     heading.scope = "row";
     heading.textContent = title;
     const detail = document.createElement("td");
-    detail.textContent = body || "—";
+    const formatted = detailLines(body);
+    if (!formatted.length) detail.textContent = "—";
+    formatted.forEach(({small,text}) => {
+      const line = document.createElement("div");
+      if (small) line.className = "detail-small";
+      line.textContent = text || "\u00a0";
+      detail.append(line);
+    });
     const controls = document.createElement("td");
     const actions = document.createElement("div");
     actions.className = "actions";
@@ -523,9 +540,14 @@ function makeSummaryImage(roadmap) {
     const columns = section.columns.map((items,columnIndex) => items.map(({title,body},rowIndex) => {
       const number = columnIndex * (section.itemsPerColumn ?? 0) + rowIndex + 1;
       const titles = wrap(number + ". " + title,cellWidth - 2 * cellInset,font(28,750));
-      const details = body.trim() ? wrap(body,cellWidth - 2 * cellInset,font(21)) : [];
+      const details = detailLines(body).flatMap(({small,text}) => {
+        const style = font(small ? 16 : 21);
+        const lineHeight = small ? 22 : 28;
+        return wrap(text,cellWidth - 2 * cellInset,style).map(text => ({text,style,lineHeight}));
+      });
+      const detailHeight = details.reduce((height,line) => height + line.lineHeight,0);
       return {titles,details,height:2 * cellInset + titles.length * 35 +
-        (details.length ? 4 + details.length * 28 : 0)};
+        (details.length ? 4 + detailHeight : 0)};
     }));
     const rowCount = Math.max(1,...columns.map(column => column.length));
     const rowHeights = Array.from({length:rowCount},(_, rowIndex) =>
@@ -598,7 +620,11 @@ function makeSummaryImage(roadmap) {
         const extraSpace = (rowHeight - cellHeight) / 2;
         const titleTop = y + cellInset + (details.length ? 0 : extraSpace);
         lines(titles,x + cellInset,titleTop,font(28,750),colors.text,35);
-        lines(details,x + cellInset,y + cellInset + titles.length * 35 + 4 + extraSpace,font(21),colors.secondary,28);
+        let detailY = y + cellInset + titles.length * 35 + 4 + extraSpace;
+        details.forEach(({text,style,lineHeight}) => {
+          lines([text],x + cellInset,detailY,style,colors.secondary,lineHeight);
+          detailY += lineHeight;
+        });
         y += rowHeight;
       });
     });
