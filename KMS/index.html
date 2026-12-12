@@ -83,6 +83,12 @@ button.primary{background:linear-gradient(108deg,#e8c1fc,#a8ccff 55%,#9cebe1);co
 @media(forced-colors:active){.hero h1{color:CanvasText;background:none}}
 .detail-small{font-size:.8em;color:var(--muted);line-height:1.45}
 .format-hint{font-size:.875rem;color:var(--muted);font-weight:400}
+#historyDialog{width:min(900px,calc(100% - 28px));max-height:85dvh;overflow:auto}
+#historyDialog label,#historyDetail,#historyDetail section{margin-top:12px}
+#historyDetail ol{margin-block:8px;padding-inline-start:24px}
+#historyDetail li{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:8px}
+#historyDetail img{width:100%;height:auto;margin-top:12px}
+#historyList{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:8px;padding:8px}
 </style>
 </head>
 <body>
@@ -100,7 +106,7 @@ button.primary{background:linear-gradient(108deg,#e8c1fc,#a8ccff 55%,#9cebe1);co
   <form id="showcase" class="fields">
     <label>發布會名稱<input id="showcaseName" maxlength="100" placeholder="例如 OVERDRIVE Showcase"></label>
     <label>發布會日期<input id="showcaseDate" type="date"></label>
-    <div class="actions"><button type="submit">儲存發布會資料</button><button class="primary" id="exportPng" type="button" disabled>匯出 PNG</button><span id="exportStatus" class="export-status" role="status"></span></div>
+    <div class="actions"><button type="submit">儲存發布會資料</button><button type="button" id="openHistory">歷史紀錄</button><button type="button" id="archiveShowcase" disabled>封存並開新紀錄</button><button class="primary" id="exportPng" type="button" disabled>匯出 PNG</button><span id="exportStatus" class="export-status" role="status"></span></div>
   </form>
 </header>
 <div class="board">
@@ -135,10 +141,25 @@ button.primary{background:linear-gradient(108deg,#e8c1fc,#a8ccff 55%,#9cebe1);co
     <div class="actions"><button class="primary" type="submit">儲存</button><button type="button" id="cancelEntry">取消</button></div>
   </form>
 </dialog>
+<dialog id="historyDialog" aria-labelledby="historyTitle">
+  <div class="panel-head"><h2 id="historyTitle">歷史紀錄</h2><button id="closeHistory" type="button">關閉</button></div>
+  <label>選擇發布會<select id="historyList"></select></label>
+  <p id="historyStatus" class="subtle" role="status"></p>
+  <div id="historyDetail" hidden>
+    <h3 id="historyName"></h3><p id="historyDate" class="subtle"></p>
+    <section><h3>改版內容</h3><ol id="historyChanges"></ol></section>
+    <section><h3>版本活動</h3><ol id="historyEvents"></ol></section>
+    <img id="historyImage" alt="已封存的 Roadmap" hidden>
+  </div>
+</dialog>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const isExample = new URLSearchParams(location.search).get("sample") === "overdrive";
+if (isExample) {
+  $("openHistory").hidden = true;
+  $("archiveShowcase").hidden = true;
+}
 const key = isExample ? "maple-kms-showcase-example-v1" : "maple-kms-showcase-v1";
 if (isExample) {
   $("exampleLink").href = location.pathname;
@@ -450,11 +471,12 @@ function showImage(file) {
 
 function setImageBusy(busy) {
   imageBusy = busy;
+  $("archiveShowcase").disabled = busy;
   $("roadmapFile").disabled = $("removeImage").disabled = $("exportPng").disabled = busy;
 }
 
 setImageBusy(true);
-imageStore("readonly",store => store.get("roadmap"))
+imageStore("readonly",store => store.get(currentRoadmapKey()))
   .then(showImage)
   .catch(() => status("無法讀取先前的 Roadmap 圖片。",true))
   .finally(() => setImageBusy(false));
@@ -469,7 +491,7 @@ $("roadmapFile").addEventListener("change", async event => {
     const preview = new Image();
     preview.src = url;
     await preview.decode();
-    await imageStore("readwrite",store => store.put(file,"roadmap"));
+    await imageStore("readwrite",store => store.put(file,currentRoadmapKey()));
     showImage(file);
     status("Roadmap 已儲存。");
   } catch { status("無法儲存 Roadmap，請確認圖片可開啟且瀏覽器有足夠空間。",true); }
@@ -480,7 +502,7 @@ $("removeImage").addEventListener("click", async () => {
   if (imageBusy || !confirm("移除這張 Roadmap？")) return;
   setImageBusy(true);
   try {
-    await imageStore("readwrite",store => store.delete("roadmap"));
+    await imageStore("readwrite",store => store.delete(currentRoadmapKey()));
     showImage(null);
     status("Roadmap 已移除。");
     $("roadmapFile").disabled = false;
@@ -488,6 +510,104 @@ $("removeImage").addEventListener("click", async () => {
   } catch { status("無法移除 Roadmap。",true); }
   finally { setImageBusy(false); }
 });
+
+
+function currentRoadmapKey() { return state.roadmapKey ?? "roadmap"; }
+
+function readShowcaseFields() {
+  return {name:$("showcaseName").value.trim(),date:$("showcaseDate").value};
+}
+
+let historyRecords = [];
+let historyImageURL = "";
+function clearHistoryImage() {
+  if (historyImageURL) URL.revokeObjectURL(historyImageURL);
+  historyImageURL = "";
+  $("historyImage").removeAttribute("src");
+  $("historyImage").hidden = true;
+}
+
+function renderHistory() {
+  clearHistoryImage();
+  const record = historyRecords[Number($("historyList").value)];
+  $("historyDetail").hidden = !record;
+  if (!record) return;
+  const saved = record.data;
+  $("historyName").textContent = saved.name || "未命名發布會";
+  $("historyDate").textContent = saved.date;
+  for (const [target,items] of [["historyChanges",saved.changes],["historyEvents",saved.events]]) {
+    const rows = items.map(({title,body}) => {
+      const row = document.createElement("li");
+      const heading = document.createElement("strong");
+      heading.textContent = title;
+      row.append(heading);
+      detailLines(body).forEach(({text,small}) => {
+        const line = document.createElement("div");
+        if (small) line.className = "detail-small";
+        line.textContent = text || "\u00a0";
+        row.append(line);
+      });
+      return row;
+    });
+    $(target).replaceChildren(...rows);
+  }
+  if (record.roadmap) {
+    historyImageURL = URL.createObjectURL(record.roadmap);
+    $("historyImage").src = historyImageURL;
+    $("historyImage").hidden = false;
+  }
+}
+
+$("openHistory").onclick = async () => {
+  $("historyStatus").textContent = "正在讀取…";
+  $("historyList").replaceChildren();
+  $("historyList").disabled = true;
+  $("historyDetail").hidden = true;
+  $("historyDialog").showModal();
+  try {
+    historyRecords = await imageStore("readonly",store =>
+      store.getAll(IDBKeyRange.bound("history:","history;")));
+    historyRecords.sort((a,b) => b.savedAt.localeCompare(a.savedAt));
+    if (!$("historyDialog").open) return;
+    $("historyList").replaceChildren(...historyRecords.map(({data,savedAt},index) =>
+      new Option((data.name || "未命名發布會") + "（" + (data.date || savedAt.slice(0,10)) + "）",index)));
+    $("historyList").disabled = historyRecords.length === 0;
+    $("historyStatus").textContent = historyRecords.length ? "" : "還沒有封存的發布會。";
+    if (historyRecords.length) renderHistory();
+  } catch { $("historyStatus").textContent = "無法讀取歷史紀錄。"; }
+};
+$("historyList").onchange = renderHistory;
+$("closeHistory").onclick = () => $("historyDialog").close();
+$("historyDialog").onclose = clearHistoryImage;
+
+$("archiveShowcase").onclick = async () => {
+  if (imageBusy) return;
+  const data = {...state,...readShowcaseFields()};
+  const oldRoadmap = currentRoadmapKey();
+  const main = document.querySelector("main");
+  main.inert = true;
+  try {
+    const roadmap = await imageStore("readonly",store => store.get(oldRoadmap));
+    if (!data.name && !data.date && !data.changes.length && !data.events.length && !roadmap) {
+      status("目前沒有可封存的資料。");
+      return;
+    }
+    const savedAt = new Date().toISOString();
+    const id = crypto.randomUUID();
+    await imageStore("readwrite",store => store.put({data,roadmap,savedAt},"history:" + id));
+    if (!save({name:"",date:"",changes:[],events:[],roadmapKey:"roadmap:" + id})) {
+      status("歷史紀錄已儲存，但無法開新紀錄。目前的資料仍可使用。",true);
+      return;
+    }
+    $("showcaseName").value = "";
+    $("showcaseDate").value = "";
+    Object.keys(groups).forEach(render);
+    showImage(null);
+    status("已封存到歷史紀錄，可以開始整理下一場發布會。");
+    imageStore("readwrite",store => store.delete(oldRoadmap)).catch(() => {});
+  } catch { status("封存失敗，目前的資料仍可使用。",true); }
+  finally { main.inert = false; }
+};
 
 function makeSummaryImage(roadmap) {
   const padding = 18;
