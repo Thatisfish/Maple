@@ -71,7 +71,7 @@
 <label class="results">每箱開到的票數<input id="batchValues" type="text" placeholder="例如 3 5 5 10" aria-describedby="batchHint" autocomplete="off" required></label>
 <button type="submit">加入紀錄</button>
 </div>
-<p id="batchHint" class="note">每個數字代表一箱，可用空格或逗號分隔。</p>
+<p id="batchHint" class="note">每個數字代表一箱，可用空格或逗號分隔。每週最多 110 箱，滿箱後會自動換週。</p>
 <p id="batchStatus" class="batch-status" role="status"></p>
 </form>
 <p class="note">機率為實測占比。紀錄儲存在目前瀏覽器。</p>
@@ -107,6 +107,7 @@ const catalog = new Map(categories.flatMap(({rewards}, categoryIndex) =>
   ])
 ));
 const WEEK_COUNT = 18;
+const WEEK_LIMIT = 110;
 const MAX_COUNT = 999999;
 const STORAGE_KEY = "maplestory-challenger-lucky-box-v1";
 const $ = id => document.getElementById(id);
@@ -203,7 +204,13 @@ const batchWeek = $("batchWeek");
 const batchValues = $("batchValues");
 const batchStatus = $("batchStatus");
 batchWeek.replaceChildren(...weeks.map((_, index) => new Option("W" + (index + 1), index)));
-batchWeek.value = String(Math.max(0, weeks.findLastIndex(week => Object.keys(week).length > 0)));
+const boxCount = week => Object.values(week).reduce((sum,count) => sum + count,0);
+const capacity = week => Math.max(0,WEEK_LIMIT - boxCount(week));
+function nextAvailableWeek(start) {
+  const index = weeks.findIndex((week,index) => index >= start && capacity(week) > 0);
+  return index < 0 ? start : index;
+}
+batchWeek.value = String(nextAvailableWeek(Math.max(0,weeks.findLastIndex(week => boxCount(week) > 0))));
 
 function showBatchStatus(message, isError = false) {
   batchStatus.textContent = message;
@@ -221,36 +228,50 @@ $("ticketBatch").addEventListener("submit", event => {
     return;
   }
 
-  const nextWeek = {...weeks[weekIndex]};
-  const changed = new Set();
-  let ticketCount = 0;
-  for (const value of values) {
-    const item = ticketByQuantity.get(value);
-    const count = (nextWeek[item.key] ?? 0) + 1;
-    if (!validCount(count)) {
-      showBatchStatus("同週同一獎勵最多可記錄 999,999 箱。", true);
-      return;
-    }
-    nextWeek[item.key] = count;
-    ticketCount += item.quantity;
-    changed.add(item);
-  }
-  if (!saveWeek(weekIndex, nextWeek)) {
-    showBatchStatus("儲存失敗，請確認瀏覽器允許儲存網站資料。", true);
+  const available = weeks.slice(weekIndex).reduce((sum,week) => sum + capacity(week),0);
+  if (values.length > available) {
+    showBatchStatus("從 W" + (weekIndex + 1) + " 起只剩 " + available +
+      " 箱可記錄，請調整輸入或選擇較早的週次。",true);
     return;
   }
-  changed.forEach(({key, row}) => {
-    inputs[row * WEEK_COUNT + weekIndex].value = nextWeek[key];
-  });
+  const next = weeks.slice();
+  const allocations = [];
+  let offset = 0;
+  let ticketCount = 0;
+  for (let index = weekIndex; index < WEEK_COUNT && offset < values.length; index++) {
+    const batch = values.slice(offset,offset + capacity(weeks[index]));
+    if (!batch.length) continue;
+    const week = {...weeks[index]};
+    const changed = new Set();
+    for (const value of batch) {
+      const item = ticketByQuantity.get(value);
+      week[item.key] = (week[item.key] ?? 0) + 1;
+      ticketCount += item.quantity;
+      changed.add(item);
+    }
+    next[index] = week;
+    allocations.push({index,count:batch.length,changed});
+    offset += batch.length;
+  }
+  if (!saveWeeks(next)) {
+    showBatchStatus("儲存失敗，請確認瀏覽器允許儲存網站資料。",true);
+    return;
+  }
+  for (const {index,changed} of allocations) {
+    changed.forEach(({key,row}) => {
+      inputs[row * WEEK_COUNT + index].value = next[index][key];
+    });
+  }
+  const selected = nextAvailableWeek(allocations.at(-1).index);
+  batchWeek.value = String(selected);
   batchValues.value = "";
-  showBatchStatus("W" + (weekIndex + 1) + " 已新增 " + format(values.length) +
-    " 箱，共 " + format(ticketCount) + " 張幸運票。");
+  const summary = allocations.map(({index,count}) => "W" + (index + 1) + " +" + count + " 箱").join("、");
+  showBatchStatus(summary + "，共 " + format(ticketCount) + " 張幸運票。" +
+    (selected > weekIndex ? "目前週次為 W" + (selected + 1) + "。" : ""));
   batchValues.focus();
 });
 
-function saveWeek(weekIndex, week) {
-  const next = weeks.slice();
-  next[weekIndex] = week;
+function saveWeeks(next) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
@@ -263,7 +284,7 @@ function saveWeek(weekIndex, week) {
 
 
 function renderTotals() {
-  const weekTotals = weeks.map(week => Object.values(week).reduce((sum, count) => sum + count, 0));
+  const weekTotals = weeks.map(boxCount);
   const grand = weekTotals.reduce((sum, count) => sum + count, 0);
   $("total").textContent = $("grand").textContent = format(grand);
 
@@ -301,10 +322,17 @@ sheet.addEventListener("input", ({target}) => {
   const nextWeek = {...weeks[week]};
   if (count === 0) delete nextWeek[key];
   else nextWeek[key] = count;
-  if (!saveWeek(Number(week), nextWeek)) {
+  if (boxCount(nextWeek) > WEEK_LIMIT && boxCount(nextWeek) >= boxCount(weeks[week])) {
+    $("status").textContent = "W" + (Number(week) + 1) + " 每週最多 110 箱，請調整數量。";
+    return;
+  }
+  const next = weeks.slice();
+  next[week] = nextWeek;
+  if (!saveWeeks(next)) {
     $("status").textContent = "儲存失敗，請確認瀏覽器允許儲存網站資料。";
     return;
   }
+  if (batchWeek.value === week) batchWeek.value = String(nextAvailableWeek(Number(week)));
   $("status").textContent = "已儲存";
 });
 
