@@ -44,6 +44,9 @@
 .site-nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .site-nav .upcoming{color:var(--muted);gap:6px}
 .site-nav small{font-size:.75rem}
+.season-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+#season{font:inherit;font-weight:700;color:var(--ink);background:var(--raised);border:1px solid var(--edge);border-radius:8px;padding:6px 10px;min-height:40px;cursor:pointer}
+#season:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -55,7 +58,13 @@
   </ul>
 </nav>
 <main>
-<header><div><h1>挑戰者幸運箱</h1></div><div class="total">累計開箱 <strong id="total">0</strong> 箱</div></header>
+<header><div class="season-title"><h1>挑戰者幸運箱</h1>
+<select id="season" aria-label="選擇幸運箱賽季" aria-controls="sheet ticketBatch">
+  <option value="1">S1 · 第 1 季</option>
+  <option value="2">S2 · 第 2 季</option>
+  <option value="3">S3 · 第 3 季</option>
+  <option value="4" selected>S4 · 第 4 季</option>
+</select></div><div class="total">累計開箱 <strong id="total">0</strong> 箱</div></header>
 
 <label class="week-jump">跳到週次
   <select id="weekJump" aria-controls="sheet"><option value="">選擇週次</option></select>
@@ -110,6 +119,11 @@ const WEEK_COUNT = 18;
 const WEEK_LIMIT = 110;
 const MAX_COUNT = 999999;
 const STORAGE_KEY = "maplestory-challenger-lucky-box-v1";
+const season = document.getElementById("season");
+function seasonKey() {
+  // Existing records belong to S4, which keeps the original storage key.
+  return season.value === "4" ? STORAGE_KEY : STORAGE_KEY + "-s" + season.value;
+}
 const $ = id => document.getElementById(id);
 const format = value => value.toLocaleString("zh-TW");
 const validCount = value => Number.isInteger(value) && value > 0 && value <= MAX_COUNT;
@@ -117,7 +131,7 @@ const validCount = value => Number.isInteger(value) && value > 0 && value <= MAX
 
 function load() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const saved = JSON.parse(localStorage.getItem(seasonKey()));
     return Array.from({length: WEEK_COUNT}, (_, index) =>
       Object.fromEntries(Object.entries(saved?.[index] ?? {}).filter(([key, value]) =>
         catalog.has(key) && validCount(value)
@@ -129,6 +143,7 @@ function load() {
   }
 }
 
+season.value = "4";
 let weeks = load();
 
 const sheet = $("sheet");
@@ -210,7 +225,30 @@ function nextAvailableWeek(start) {
   const index = weeks.findIndex((week,index) => index >= start && capacity(week) > 0);
   return index < 0 ? start : index;
 }
-batchWeek.value = String(nextAvailableWeek(Math.max(0,weeks.findLastIndex(week => boxCount(week) > 0))));
+function selectBatchWeek() {
+  const latest = weeks.findLastIndex(week => boxCount(week) > 0);
+  batchWeek.value = String(nextAvailableWeek(Math.max(0,latest)));
+}
+selectBatchWeek();
+
+const batchDrafts = new Map();
+let activeSeason = season.value;
+season.addEventListener("change", () => {
+  batchDrafts.set(activeSeason,batchValues.value);
+  activeSeason = season.value;
+  batchValues.value = batchDrafts.get(activeSeason) ?? "";
+  showBatchStatus("");
+  $("status").textContent = "";
+  weeks = load();
+  inputs.forEach(input => {
+    const {row,week} = input.dataset;
+    input.value = weeks[week][rows[row].key] ?? "";
+  });
+  selectBatchWeek();
+  renderTotals();
+  scrollArea.scrollLeft = 0;
+  weekJump.selectedIndex = 0;
+});
 
 function showBatchStatus(message, isError = false) {
   batchStatus.textContent = message;
@@ -273,7 +311,7 @@ $("ticketBatch").addEventListener("submit", event => {
 
 function saveWeeks(next) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(seasonKey(), JSON.stringify(next));
   } catch {
     return false;
   }
