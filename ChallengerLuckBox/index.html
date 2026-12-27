@@ -47,6 +47,8 @@
 .season-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
 #season{font:inherit;font-weight:700;color:var(--ink);background:var(--raised);border:1px solid var(--edge);border-radius:8px;padding:6px 10px;min-height:40px;cursor:pointer}
 #season:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.growth{--row:#242646;--label:#353560}
+#ticketBatch[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -87,7 +89,7 @@
 </main>
 <script>
 "use strict";
-const categories = [
+const defaultCategories = [
   { name: "幸運票", unit: "張", rewards: [1,2,3,4,5,6,7,8,9,10,50,100,500].map(quantity => ["挑戰者幸運票券", quantity]) },
   { name: "點裝", unit: "件", rewards: [
     ["灰色貓貓玩偶頭套兌換券",1],
@@ -110,93 +112,198 @@ const categories = [
     ["永恆20星混沌的漆黑飾品箱",1]
   ] }
 ];
-const catalog = new Map(categories.flatMap(({rewards}, categoryIndex) =>
-  rewards.map(([name, quantity], rewardIndex) => [
-    categoryIndex + "-" + rewardIndex, {name, quantity, categoryIndex}
-  ])
-));
-const WEEK_COUNT = 18;
+// Historical counts are in week order. Use them only until the first local edit.
+const historicalSeasons = {
+  "2": {
+    weekCount: 18,
+    categories: [
+      {name:"強化道具", style:"upgrade", rewards:[
+        {name:"工匠方塊", quantity:1, jackpot:false, counts:[5,6,8,8,1,4,7,12,7,6,7,10,9,6,8,8,8,15]},
+        {name:"名匠方塊", quantity:1, jackpot:false, counts:[1,2,3,1,5,2,2,4,3,3,1,1,2,0,1,5,1,1]},
+        {name:"一般印章", quantity:1, jackpot:false, counts:[3,0,4,4,4,3,3,2,5,6,3,4,2,4,7,4,4,1]},
+        {name:"附加印章", quantity:1, jackpot:false, counts:[2,1,2,3,5,2,3,2,3,4,4,0,4,6,1,3,6,1]},
+        {name:"附加稀有", quantity:1, jackpot:false, counts:[2,2,0,2,2,2,4,1,2,3,2,3,2,2,0,2,2,1]},
+        {name:"17星", quantity:1, jackpot:false, counts:[2,2,2,0,0,1,3,0,1,1,0,0,0,0,0,0,0,1]},
+        {name:"罕見捲", quantity:1, jackpot:false, counts:[4,6,1,0,3,4,4,6,4,2,2,4,5,1,0,2,1,3]},
+        {name:"傳說捲", quantity:1, jackpot:true, counts:[1,2,1,0,1,0,0,1,1,1,0,1,0,2,2,0,0,2]}
+      ]},
+      {name:"成長道具", style:"growth", rewards:[
+        {name:"核心寶石10個", quantity:1, jackpot:false, counts:[6,7,6,2,5,9,8,4,5,8,3,6,7,4,4,7,8,4]},
+        {name:"經驗核心寶石", quantity:1, jackpot:false, counts:[1,4,2,3,4,1,4,5,4,3,3,3,3,0,3,2,3,5]},
+        {name:"靈魂自選", quantity:1, jackpot:false, counts:[5,4,4,3,1,3,1,2,5,4,5,5,1,3,2,3,2,1]},
+        {name:"傳說Boss飾品", quantity:1, jackpot:true, counts:[0,0,0,0,0,0,0,0,0,0,1,0,1,1,0,0,0,0]},
+        {name:"米特拉", quantity:1, jackpot:true, counts:[2,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0]},
+        {name:"20星", quantity:1, jackpot:true, counts:[0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0]},
+        {name:"永恆套17星", quantity:1, jackpot:true, counts:[0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      ]},
+      {name:"點裝", style:"outfit", rewards:[
+        {name:"幼稚園套組", quantity:1, jackpot:false, counts:[22,24,25,16,20,29,19,19,15,26,26,15,16,19,20,20,15,23]},
+        {name:"古早味(下)", quantity:1, jackpot:false, counts:[18,19,19,23,23,14,15,16,19,15,16,15,13,16,20,10,21,17]},
+        {name:"古早味(中)", quantity:1, jackpot:false, counts:[7,4,4,9,8,12,10,8,8,10,9,8,6,10,7,4,8,4]},
+        {name:"古早味(上)", quantity:1, jackpot:false, counts:[3,2,0,3,1,0,2,2,0,1,2,1,1,1,1,2,2,0]},
+        {name:"魔幻獨角獸", quantity:1, jackpot:true, counts:[0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0]},
+        {name:"爆米花武器", quantity:1, jackpot:true, counts:[0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0]},
+        {name:"挑戰者椅子", quantity:1, jackpot:false, counts:[20,15,11,20,17,17,13,13,11,12,19,20,15,19,14,20,17,10]},
+        {name:"挑戰者傷害字型", quantity:1, jackpot:false, counts:[4,5,12,7,5,3,8,9,11,1,3,9,11,3,5,5,2,4]},
+        {name:"小熊蜂蜜麵包", quantity:1, jackpot:false, counts:[0,2,2,0,1,1,0,1,0,0,0,0,0,1,2,2,0,0]},
+        {name:"小熊小熊", quantity:1, jackpot:false, counts:[2,0,0,2,1,0,1,1,1,0,0,3,0,1,1,0,0,2]},
+        {name:"啊啦啦小熊麵包", quantity:1, jackpot:false, counts:[0,1,1,0,1,2,2,0,1,0,1,1,0,1,0,0,0,1]},
+        {name:"小熊麵包拖鞋", quantity:1, jackpot:false, counts:[0,0,1,1,1,0,0,1,1,1,0,0,1,0,1,1,0,3]},
+        {name:"麵包小熊鈴鐺", quantity:1, jackpot:false, counts:[0,2,1,2,0,1,0,1,1,2,3,0,1,0,1,0,0,1]}
+      ]}
+    ]
+  },
+  "3": {
+    weekCount: 17,
+    categories: [
+      {name:"幸運票", style:"ticket", rewards:[
+        {name:"挑戰者幸運票", quantity:1, jackpot:false, counts:[1,0,0,1,3,2,2,1,2,2,2,0,2,1,3,2,5]},
+        {name:"挑戰者幸運票", quantity:2, jackpot:false, counts:[3,9,6,7,7,1,7,4,7,7,4,3,4,5,1,6,3]},
+        {name:"挑戰者幸運票", quantity:3, jackpot:false, counts:[9,20,12,13,11,12,8,10,16,14,6,12,13,8,11,10,12]},
+        {name:"挑戰者幸運票", quantity:4, jackpot:false, counts:[8,10,9,9,16,19,11,7,14,13,13,22,16,11,22,16,10]},
+        {name:"挑戰者幸運票", quantity:5, jackpot:false, counts:[21,14,14,18,16,17,18,16,15,17,18,18,13,17,11,9,16]},
+        {name:"挑戰者幸運票", quantity:6, jackpot:false, counts:[18,20,18,19,16,20,16,20,13,18,22,16,23,22,17,19,19]},
+        {name:"挑戰者幸運票", quantity:7, jackpot:false, counts:[18,16,17,17,13,18,22,22,15,18,14,9,15,19,20,16,16]},
+        {name:"挑戰者幸運票", quantity:8, jackpot:false, counts:[9,6,7,7,10,9,7,19,8,9,9,8,8,10,5,9,4]},
+        {name:"挑戰者幸運票", quantity:9, jackpot:false, counts:[12,4,8,9,7,5,6,3,10,7,8,5,7,5,9,9,9]},
+        {name:"挑戰者幸運票", quantity:10, jackpot:false, counts:[5,6,7,5,6,4,3,3,5,4,4,7,5,4,1,9,9]},
+        {name:"挑戰者幸運票", quantity:50, jackpot:true, counts:[0,1,0,1,1,0,1,1,1,0,1,0,1,1,0,1,0]},
+        {name:"挑戰者幸運票", quantity:100, jackpot:true, counts:[0,0,0,0,0,0,1,0,0,0,1,0,1,0,1,0,0]},
+        {name:"挑戰者幸運票", quantity:500, jackpot:true, counts:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      ]},
+      {name:"點裝", style:"outfit", rewards:[
+        {name:"秋日森林的魔能髮夾交換券", quantity:1, jackpot:false, counts:[0,0,1,0,0,0,0,0,1,0,0,1,0,0,2,0,0]},
+        {name:"秋日森林的魔能套裝交換券", quantity:1, jackpot:false, counts:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {name:"秋日森林的魔能連衣裙交換券", quantity:1, jackpot:false, counts:[0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,2]},
+        {name:"秋日森林的魔能鞋子交換券", quantity:1, jackpot:false, counts:[0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {name:"魔法沉睡的森林交換券", quantity:1, jackpot:false, counts:[1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {name:"森林裡的魔法古書包交換券", quantity:1, jackpot:false, counts:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1]}
+      ]},
+      {name:"成長強化道具", style:"upgrade", rewards:[
+        {name:"17星", quantity:1, jackpot:false, counts:[2,2,5,3,2,1,2,1,1,0,4,3,0,2,2,0,1]},
+        {name:"傳說Boss飾品", quantity:1, jackpot:false, counts:[2,1,1,0,1,0,4,2,0,0,2,1,0,1,1,1,1]},
+        {name:"傳說卷", quantity:1, jackpot:true, counts:[0,0,0,0,0,2,1,1,0,0,1,0,1,1,2,1,0]},
+        {name:"永恆的黃金發條", quantity:1, jackpot:true, counts:[1,1,0,0,0,0,1,0,1,1,0,0,0,1,2,0,0]},
+        {name:"傳說頂培飾品選擇箱", quantity:1, jackpot:true, counts:[0,0,0,0,1,0,0,0,1,0,1,2,0,0,0,1,1]},
+        {name:"米特拉", quantity:1, jackpot:true, counts:[0,0,1,0,0,0,0,0,0,0,0,1,1,1,0,0,1]},
+        {name:"永恆20星", quantity:1, jackpot:true, counts:[0,0,2,1,0,0,0,0,0,0,0,2,0,0,0,0,0]},
+        {name:"永恆18星永恆防具箱", quantity:1, jackpot:true, counts:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+        {name:"永恆20星漆黑飾品箱", quantity:1, jackpot:true, counts:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      ]}
+    ]
+  }
+};
 const WEEK_LIMIT = 110;
 const MAX_COUNT = 999999;
 const STORAGE_KEY = "maplestory-challenger-lucky-box-v1";
 const season = document.getElementById("season");
-function seasonKey() {
-  // Existing records belong to S4, which keeps the original storage key.
-  return season.value === "4" ? STORAGE_KEY : STORAGE_KEY + "-s" + season.value;
-}
 const $ = id => document.getElementById(id);
 const format = value => value.toLocaleString("zh-TW");
 const validCount = value => Number.isInteger(value) && value > 0 && value <= MAX_COUNT;
+const sheet = $("sheet");
+const weekJump = $("weekJump");
+const scrollArea = sheet.parentElement;
+const groupStyles = ["ticket", "outfit", "upgrade"];
+let weeks, rows, ticketRows, jackpotRows, ticketByQuantity, weekColumns, percentage;
+let sums, rates, subtotals, tickets, jackpotRates, inputs;
+let weekCount;
 
-
-function load() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(seasonKey()));
-    return Array.from({length: WEEK_COUNT}, (_, index) =>
-      Object.fromEntries(Object.entries(saved?.[index] ?? {}).filter(([key, value]) =>
-        catalog.has(key) && validCount(value)
-      ))
-    );
-  } catch {
-    $("status").textContent = "無法讀取瀏覽器的紀錄。";
-    return Array.from({length: WEEK_COUNT}, () => ({}));
-  }
+function seasonKey() {
+  if (historicalSeasons[season.value]) return STORAGE_KEY + "-s" + season.value + "-history-v1";
+  return season.value === "4" ? STORAGE_KEY : STORAGE_KEY + "-s" + season.value;
 }
 
-season.value = "4";
-let weeks = load();
+function load() {
+  const data = Array.from({length:weekCount}, () => ({}));
+  try {
+    const saved = JSON.parse(localStorage.getItem(seasonKey()));
+    data.forEach((week,index) => {
+      for (const {key,counts} of rows) {
+        const count = saved === null ? counts?.[index] : saved[index]?.[key];
+        if (validCount(count)) week[key] = count;
+      }
+    });
+  } catch {
+    $("status").textContent = "無法讀取瀏覽器的紀錄。";
+  }
+  return data;
+}
 
-const sheet = $("sheet");
-const groupStyles = ["ticket", "outfit", "upgrade"];
-const weekHeaders = Array.from({length: WEEK_COUNT}, (_, week) =>
-  '<th scope="col" class="week">W' + (week + 1) + '</th>'
-).join("");
-const firstUpgradeJackpot = categories[2].rewards.findIndex(
+function renderSeason() {
+  const history = historicalSeasons[season.value];
+  if (history) $("status").textContent = "S" + season.value + " 歷史紀錄，修改會儲存在目前的瀏覽器。";
+  const categories = history?.categories ?? defaultCategories;
+  weekCount = history?.weekCount ?? 18;
+  rows = categories.flatMap(({name,rewards},categoryIndex) =>
+    rewards.map((reward,index) => {
+      const ticket = name === "幸運票";
+      const [label,quantity] = history ? [reward.name,reward.quantity] : reward;
+      const jackpot = history ? reward.jackpot : (ticket && quantity >= 50) ||
+        (categoryIndex === 2 && index >= firstUpgradeJackpot);
+      return {key:categoryIndex + "-" + index, name:label, quantity, categoryIndex,
+        ticket, jackpot, counts:reward.counts};
+    })
+  );
+  rows.forEach((item,index) => { item.row = index; });
+  ticketRows = rows.filter(item => item.ticket);
+  jackpotRows = rows.filter(item => item.jackpot);
+  weeks = load();
+  $("ticketBatch").hidden = ticketRows.length === 0;
+  scrollArea.setAttribute("aria-label","S" + season.value + " " + weekCount + " 週開箱紀錄表");
+  weekJump.replaceChildren(new Option("選擇週次",""));
+  const weekHeaders = Array.from({length: weekCount}, (_, week) =>
+    '<th scope="col" class="week">W' + (week + 1) + '</th>'
+  ).join("");
+  const precision = season.value === "2" ? 2 : 1;
+  percentage = (count, total) => total ? (100 * count / total).toFixed(precision) + "%" : "—";
+  const itemLabel = item => item.quantity > 1 || item.ticket
+    ? item.name + " × " + item.quantity : item.name;
+
+  sheet.innerHTML = '<thead><tr><th scope="col" class="category">分類</th>' +
+    '<th scope="col" class="item pinned">道具</th><th scope="col" class="sum">總計</th>' +
+    '<th scope="col" class="rate">機率</th>' + weekHeaders + '</tr></thead>' +
+    categories.map(({name, rewards, style}, categoryIndex) =>
+      '<tbody class="' + (style ?? groupStyles[categoryIndex]) + '">' +
+      rows.filter(item => item.categoryIndex === categoryIndex).map((item, index) => {
+        const categoryCell = index === 0
+          ? '<th scope="rowgroup" class="category" rowspan="' + rewards.length + '">' + name + '</th>' : '';
+        const title = itemLabel(item);
+        const cells = weeks.map((week, weekIndex) =>
+          '<td class="edit"><input type="number" min="0" max="' + MAX_COUNT +
+          '" step="1" inputmode="numeric" placeholder="0" data-row="' + item.row +
+          '" data-week="' + weekIndex + '" aria-label="W' + (weekIndex + 1) + ' ' + title +
+          ' 開到次數" value="' + (week[item.key] ?? "") + '"></td>'
+        ).join("");
+        return (item.jackpot ? '<tr class="jackpot">' : '<tr>') + categoryCell + '<th scope="row" class="item pinned">' + title +
+          (item.jackpot ? '<span class="jackpot-label">大獎</span>' : '') +
+          '</th><td data-sum></td><td data-rate></td>' + cells + '</tr>';
+      }).join("") + '</tbody>'
+    ).join("") +
+    '<tfoot><tr><td></td><th scope="row" class="item pinned">開箱小計</th><td id="grand"></td>' +
+    '<td></td>' + weeks.map(() => '<td data-subtotal></td>').join("") +
+    (ticketRows.length ? '</tr><tr><td></td><th scope="row" class="item pinned">幸運票張數</th><td id="tickets"></td>' +
+    '<td></td>' + weeks.map(() => '<td data-tickets></td>').join("") : "") +
+    '</tr><tr class="jackpot"><td></td><th scope="row" class="item pinned">大獎機率</th>' +
+    '<td id="jackpotRate"></td><td></td>' +
+    weeks.map(() => '<td data-jackpot-rate></td>').join("") + '</tr></tfoot>';
+  weekColumns = sheet.querySelectorAll("thead .week");
+  weekColumns.forEach((column,index) => weekJump.add(new Option(column.textContent,index)));
+  sums = sheet.querySelectorAll("[data-sum]");
+  rates = sheet.querySelectorAll("[data-rate]");
+  subtotals = sheet.querySelectorAll("[data-subtotal]");
+  tickets = sheet.querySelectorAll("[data-tickets]");
+  jackpotRates = sheet.querySelectorAll("[data-jackpot-rate]");
+  inputs = [...sheet.querySelectorAll("input")];
+  ticketByQuantity = new Map(ticketRows.map(item => [String(item.quantity), item]));
+
+  batchWeek.replaceChildren(...weeks.map((_,index) => new Option("W" + (index + 1),index)));
+  selectBatchWeek();
+  renderTotals();
+}
+
+const firstUpgradeJackpot = defaultCategories[2].rewards.findIndex(
   ([name]) => name === "傳說潛在能力賦予卷軸100%"
 );
-const rows = [...catalog].map(([key, item], row) => {
-  const rewardIndex = Number(key.split("-")[1]);
-  const jackpot = (item.categoryIndex === 0 && item.quantity >= 50) ||
-    (item.categoryIndex === 2 && firstUpgradeJackpot >= 0 && rewardIndex >= firstUpgradeJackpot);
-  return {key, ...item, row, jackpot};
-});
-const jackpotRows = rows.filter(item => item.jackpot);
-const percentage = (count, total) => total ? (100 * count / total).toFixed(1) + "%" : "—";
-const itemLabel = item => item.quantity > 1 || item.categoryIndex === 0
-  ? item.name + " × " + item.quantity : item.name;
-
-sheet.innerHTML = '<thead><tr><th scope="col" class="category">分類</th>' +
-  '<th scope="col" class="item pinned">道具</th><th scope="col" class="sum">總計</th>' +
-  '<th scope="col" class="rate">機率</th>' + weekHeaders + '</tr></thead>' +
-  categories.map(({name, rewards}, categoryIndex) =>
-    '<tbody class="' + groupStyles[categoryIndex] + '">' +
-    rows.filter(item => item.categoryIndex === categoryIndex).map((item, index) => {
-      const categoryCell = index === 0
-        ? '<th scope="rowgroup" class="category" rowspan="' + rewards.length + '">' + name + '</th>' : '';
-      const title = itemLabel(item);
-      const cells = weeks.map((week, weekIndex) =>
-        '<td class="edit"><input type="number" min="0" max="' + MAX_COUNT +
-        '" step="1" inputmode="numeric" placeholder="0" data-row="' + item.row +
-        '" data-week="' + weekIndex + '" aria-label="W' + (weekIndex + 1) + ' ' + title +
-        ' 開到次數" value="' + (week[item.key] ?? "") + '"></td>'
-      ).join("");
-      return (item.jackpot ? '<tr class="jackpot">' : '<tr>') + categoryCell + '<th scope="row" class="item pinned">' + title +
-        (item.jackpot ? '<span class="jackpot-label">大獎</span>' : '') +
-        '</th><td data-sum></td><td data-rate></td>' + cells + '</tr>';
-    }).join("") + '</tbody>'
-  ).join("") +
-  '<tfoot><tr><td></td><th scope="row" class="item pinned">開箱小計</th><td id="grand"></td>' +
-  '<td></td>' + weeks.map(() => '<td data-subtotal></td>').join("") +
-  '</tr><tr><td></td><th scope="row" class="item pinned">幸運票張數</th><td id="tickets"></td>' +
-  '<td></td>' + weeks.map(() => '<td data-tickets></td>').join("") +
-  '</tr><tr class="jackpot"><td></td><th scope="row" class="item pinned">大獎機率</th>' +
-  '<td id="jackpotRate"></td><td></td>' +
-  weeks.map(() => '<td data-jackpot-rate></td>').join("") + '</tr></tfoot>';
-
-const weekJump = $("weekJump");
-const weekColumns = sheet.querySelectorAll("thead .week");
-const scrollArea = sheet.parentElement;
-weekColumns.forEach((column, index) => weekJump.add(new Option(column.textContent, index)));
 weekJump.addEventListener("change", () => {
   if (weekJump.value === "") return;
   const column = weekColumns[Number(weekJump.value)];
@@ -206,19 +313,10 @@ weekJump.addEventListener("change", () => {
   weekJump.selectedIndex = 0;
 });
 
-const sums = sheet.querySelectorAll("[data-sum]");
-const rates = sheet.querySelectorAll("[data-rate]");
-const subtotals = sheet.querySelectorAll("[data-subtotal]");
-const tickets = sheet.querySelectorAll("[data-tickets]");
-const jackpotRates = sheet.querySelectorAll("[data-jackpot-rate]");
-const inputs = [...sheet.querySelectorAll("input")];
-
-const ticketRows = rows.filter(item => item.categoryIndex === 0);
-const ticketByQuantity = new Map(ticketRows.map(item => [String(item.quantity), item]));
 const batchWeek = $("batchWeek");
 const batchValues = $("batchValues");
 const batchStatus = $("batchStatus");
-batchWeek.replaceChildren(...weeks.map((_, index) => new Option("W" + (index + 1), index)));
+
 const boxCount = week => Object.values(week).reduce((sum,count) => sum + count,0);
 const capacity = week => Math.max(0,WEEK_LIMIT - boxCount(week));
 function nextAvailableWeek(start) {
@@ -229,9 +327,10 @@ function selectBatchWeek() {
   const latest = weeks.findLastIndex(week => boxCount(week) > 0);
   batchWeek.value = String(nextAvailableWeek(Math.max(0,latest)));
 }
-selectBatchWeek();
+
 
 const batchDrafts = new Map();
+season.value = "4";
 let activeSeason = season.value;
 season.addEventListener("change", () => {
   batchDrafts.set(activeSeason,batchValues.value);
@@ -239,13 +338,7 @@ season.addEventListener("change", () => {
   batchValues.value = batchDrafts.get(activeSeason) ?? "";
   showBatchStatus("");
   $("status").textContent = "";
-  weeks = load();
-  inputs.forEach(input => {
-    const {row,week} = input.dataset;
-    input.value = weeks[week][rows[row].key] ?? "";
-  });
-  selectBatchWeek();
-  renderTotals();
+  renderSeason();
   scrollArea.scrollLeft = 0;
   weekJump.selectedIndex = 0;
 });
@@ -276,7 +369,7 @@ $("ticketBatch").addEventListener("submit", event => {
   const allocations = [];
   let offset = 0;
   let ticketCount = 0;
-  for (let index = weekIndex; index < WEEK_COUNT && offset < values.length; index++) {
+  for (let index = weekIndex; index < weekCount && offset < values.length; index++) {
     const batch = values.slice(offset,offset + capacity(weeks[index]));
     if (!batch.length) continue;
     const week = {...weeks[index]};
@@ -297,7 +390,7 @@ $("ticketBatch").addEventListener("submit", event => {
   }
   for (const {index,changed} of allocations) {
     changed.forEach(({key,row}) => {
-      inputs[row * WEEK_COUNT + index].value = next[index][key];
+      inputs[row * weekCount + index].value = next[index][key];
     });
   }
   const selected = nextAvailableWeek(allocations.at(-1).index);
@@ -329,7 +422,7 @@ function renderTotals() {
   const ticketTotals = weeks.map(week =>
     ticketRows.reduce((sum, item) => sum + (week[item.key] ?? 0) * item.quantity, 0)
   );
-  $("tickets").textContent = format(ticketTotals.reduce((sum, count) => sum + count, 0));
+  if (ticketRows.length) $("tickets").textContent = format(ticketTotals.reduce((sum, count) => sum + count, 0));
   const jackpotTotals = weeks.map(week =>
     jackpotRows.reduce((sum, {key}) => sum + (week[key] ?? 0), 0)
   );
@@ -343,7 +436,7 @@ function renderTotals() {
   });
   weekTotals.forEach((count, index) => {
     subtotals[index].textContent = format(count);
-    tickets[index].textContent = format(ticketTotals[index]);
+    if (ticketRows.length) tickets[index].textContent = format(ticketTotals[index]);
     jackpotRates[index].textContent = percentage(jackpotTotals[index], count);
   });
 }
@@ -380,7 +473,7 @@ sheet.addEventListener("keydown", event => {
   event.preventDefault();
   const nextRow = Number(input.dataset.row) + (event.shiftKey ? -1 : 1);
   if (nextRow < 0 || nextRow >= rows.length) return;
-  const next = inputs[nextRow * WEEK_COUNT + Number(input.dataset.week)];
+  const next = inputs[nextRow * weekCount + Number(input.dataset.week)];
   next.focus();
   next.select();
 });
@@ -389,8 +482,7 @@ sheet.addEventListener("focusout", ({target}) => {
   if (!(target instanceof HTMLInputElement)) return;
   target.value = weeks[target.dataset.week][rows[target.dataset.row].key] ?? "";
 });
-renderTotals();
-
+renderSeason();
 </script>
 </body>
 </html>
