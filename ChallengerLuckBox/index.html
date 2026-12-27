@@ -55,23 +55,27 @@
 .compare-button,.compare-range select{font:inherit;font-weight:650;min-height:42px;padding:6px 12px;border:1px solid var(--edge);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}
 .compare-button:hover{border-color:var(--accent);background:var(--raised)}
 .compare-button:focus-visible,.compare-range select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#comparison{width:min(820px,96vw);max-height:90dvh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:14px;padding:clamp(12px,2vw,22px)}
+#comparison{width:min(1480px,97vw);max-width:97vw;max-height:96dvh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:14px;padding:clamp(10px,1.4vw,20px)}
 #comparison::backdrop{background:#09081ac9}
 .compare-heading{justify-content:space-between}
 .compare-heading h2{font-size:1.25rem;margin:0}
-.compare-range{margin:14px 0}
+.compare-range{gap:8px 14px;margin-inline:auto}
 .compare-range label{display:flex;align-items:center;gap:6px}
-.compare-grid{overflow:auto;border:1px solid var(--line);border-radius:8px}
-.compare-grid table{min-width:520px;width:100%;border-spacing:0}
-.compare-grid th,.compare-grid td{height:auto;padding:7px 8px;background:var(--surface);text-align:right;border:0;border-bottom:1px solid var(--line)}
-.compare-grid th:first-child{text-align:left;position:sticky;left:0;background:var(--surface);white-space:normal;min-width:150px;max-width:240px}
-.compare-grid thead th,.compare-grid .compare-group th{background:var(--head)}
-.compare-grid .compare-group th{text-align:left;color:var(--accent)}
-.compare-grid .compare-total>*{font-weight:750;color:var(--ink);background:var(--raised)}
-.compare-grid .compare-total th:first-child{background:var(--raised)}
+.compare-summary{display:flex;gap:6px 24px;flex-wrap:wrap;margin:10px 0;font-variant-numeric:tabular-nums}
+.compare-summary strong{color:var(--accent)}
+.compare-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-items:start}
+.compare-grid table{width:100%;border-spacing:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.compare-grid th,.compare-grid td{height:auto;padding:clamp(3px,calc((95dvh - 163px)/26 - 10px),9px) 6px;line-height:1.4;text-align:right;background:var(--surface);border:0;border-bottom:1px solid var(--line)}
+.compare-grid th:first-child{text-align:left;white-space:normal}
+.compare-grid tbody tr:nth-child(even)>*{background:var(--page)}
+.compare-grid thead th{background:var(--head);color:var(--accent)}
+.compare-grid tbody tr:last-child>*{border-bottom:0}
 .compare-grid .higher{color:#99e1cb}.compare-grid .lower{color:#ffabba}
-.compare-grid small{display:block;font-size:.8rem;color:var(--muted)}
-@media(max-width:600px){.header-actions{width:100%;justify-content:space-between;gap:6px}.header-actions .total{padding:6px 9px;gap:5px}.compare-button{font-size:.875rem;padding:6px 8px}.compare-grid table{min-width:410px}.compare-grid th:first-child{min-width:102px;max-width:116px}.compare-grid th,.compare-grid td{padding:6px 4px}}
+.compare-grid small{color:var(--muted);font-size:.81rem;margin-inline-start:5px}
+#compareStatus{margin-top:8px;font-size:.84rem}
+@media(max-width:1140px){.compare-grid small{display:block;margin:0}.compare-grid th,.compare-grid td{padding:3px 4px}}
+@media(max-width:860px){.compare-grid{grid-template-columns:minmax(0,1fr)}.compare-range{order:3;width:100%}.compare-grid small{display:inline;margin-inline-start:4px}}
+@media(max-width:600px){.header-actions{width:100%;justify-content:space-between;gap:6px}.header-actions .total{padding:6px 9px;gap:5px}.compare-button{font-size:.875rem;padding:6px 8px}.compare-grid small{display:block;margin:0}.compare-grid table{font-size:.8rem}.compare-grid th:first-child{max-width:8em}.compare-range{font-size:.875rem;gap:6px}.compare-range select{padding-inline:5px}}
 </style>
 </head>
 <body>
@@ -113,19 +117,27 @@
 <dialog id="comparison" aria-labelledby="comparisonTitle">
   <div class="compare-heading">
     <h2 id="comparisonTitle">S3 與 S4 比較</h2>
+    <div class="compare-range">
+      <label>起始週<select id="compareStart"></select></label>
+      <label>結束週<select id="compareEnd"></select></label>
+    </div>
     <button type="button" class="compare-button" id="closeComparison">關閉</button>
   </div>
-  <div class="compare-range">
-    <label>起始週<select id="compareStart"></select></label>
-    <label>結束週<select id="compareEnd"></select></label>
+  <div class="compare-summary" role="status">
+    <span>開箱數　S3 <strong id="boxes3"></strong> 箱　S4 <strong id="boxes4"></strong> 箱</span>
+    <span>幸運票總數　S3 <strong id="tickets3"></strong> 張　S4 <strong id="tickets4"></strong> 張</span>
   </div>
-  <p id="compareStatus" class="note" role="status"></p>
-  <div class="compare-grid" tabindex="0" role="region" aria-label="兩季獎勵比較">
-    <table>
-      <thead><tr><th scope="col">獎勵</th><th scope="col">S3</th><th scope="col">S4</th><th scope="col">差異（S4 − S3）</th></tr></thead>
-      <tbody id="compareBody"></tbody>
+  <div class="compare-grid">
+    <table aria-label="幸運票比較">
+      <thead><tr><th scope="col">幸運票</th><th scope="col">S3</th><th scope="col">S4</th><th scope="col">差異</th></tr></thead>
+      <tbody id="compareTickets"></tbody>
+    </table>
+    <table aria-label="強化成長道具比較">
+      <thead><tr><th scope="col">強化成長道具</th><th scope="col">S3</th><th scope="col">S4</th><th scope="col">差異</th></tr></thead>
+      <tbody id="compareGrowth"></tbody>
     </table>
   </div>
+  <p id="compareStatus" class="note">各項顯示開到的箱數與機率，分母為該季所選週次的全部開箱數。差異為 S4 減 S3，機率差以百分點表示。</p>
 </dialog>
 
 <script>
@@ -559,51 +571,42 @@ function compareTotals(data) {
 }
 
 function renderComparison() {
-  const body = $("compareBody");
-  body.replaceChildren();
   const s3 = compareTotals(comparisonData("3"));
   const s4 = compareTotals(comparisonData("4"));
-  $("compareStatus").textContent = "機率以所選週次的全部開箱數計算。";
-  function heading(label) {
-    const row = body.insertRow();
-    row.className = "compare-group";
-    const cell = document.createElement("th");
-    cell.colSpan = 4;
-    cell.textContent = label;
-    row.append(cell);
-  }
+  $("boxes3").textContent = format(s3.boxes);
+  $("boxes4").textContent = format(s4.boxes);
+  $("tickets3").textContent = format(s3.ticketTotal);
+  $("tickets4").textContent = format(s4.ticketTotal);
+  const ticketBody = $("compareTickets");
+  const growthBody = $("compareGrowth");
+  ticketBody.replaceChildren();
+  growthBody.replaceChildren();
 
-  function addRow(label,a,b,unit = "箱",withRate = true) {
+  function addRow(body,label,a,b) {
     const row = body.insertRow();
     const title = document.createElement("th");
     title.scope = "row";
     title.textContent = label;
     row.append(title);
-    if (!withRate) row.className = "compare-total";
     const diff = b - a;
     const rateChange = s3.boxes && s4.boxes ? 100 * (b / s4.boxes - a / s3.boxes) : null;
     const values = [format(a),format(b),(diff > 0 ? "+" : "") + format(diff)];
     const ratios = [percentageForSeason(a,s3.boxes,2),percentageForSeason(b,s4.boxes,2),
-      rateChange === null ? "—" : (rateChange > 0 ? "+" : "") + rateChange.toFixed(2) + " 個百分點"];
+      rateChange === null ? "—" : (rateChange > 0 ? "+" : "") + rateChange.toFixed(2)];
     values.forEach((value,index) => {
       const cell = row.insertCell();
-      cell.textContent = value + " " + unit;
+      cell.textContent = value;
       if (index === 2 && diff) cell.className = diff > 0 ? "higher" : "lower";
-      if (withRate) {
-        const note = document.createElement("small");
-        note.textContent = ratios[index];
-        cell.append(note);
-      }
+      const note = document.createElement("small");
+      note.textContent = "(" + ratios[index] + ")";
+      cell.append(note);
     });
   }
-  addRow("開箱總數",s3.boxes,s4.boxes,"箱",false);
-  heading("幸運票");
-  addRow("幸運票總張數",s3.ticketTotal,s4.ticketTotal,"張",false);
+
   defaultCategories[0].rewards.forEach(([,quantity],index) =>
-    addRow(quantity + " 張",s3.ticketCounts[index],s4.ticketCounts[index]));
-  heading("強化成長道具");
+    addRow(ticketBody,quantity + " 張",s3.ticketCounts[index],s4.ticketCounts[index]));
   historicalSeasons["3"].categories[2].rewards.forEach(({name},index) => {
-    addRow(name,s3.count("2-" + index),s4.count("2-" + (index + cubeCount)));
+    addRow(growthBody,name,s3.count("2-" + index),s4.count("2-" + (index + cubeCount)));
   });
 }
 
@@ -617,7 +620,21 @@ $("openComparison").addEventListener("click", () => {
   renderComparison();
   $("comparison").showModal();
 });
-$("closeComparison").addEventListener("click", () => $("comparison").close());
+const comparison = $("comparison");
+$("closeComparison").addEventListener("click", () => comparison.close());
+function outsideComparison(event) {
+  const bounds = comparison.getBoundingClientRect();
+  return event.clientX < bounds.left || event.clientX >= bounds.right ||
+    event.clientY < bounds.top || event.clientY >= bounds.bottom;
+}
+let startedOutside = false;
+comparison.addEventListener("pointerdown", event => {
+  startedOutside = event.target === comparison && outsideComparison(event);
+});
+comparison.addEventListener("click", event => {
+  if (startedOutside && event.target === comparison && outsideComparison(event)) comparison.close();
+  startedOutside = false;
+});
 compareStart.addEventListener("change", () => {
   if (Number(compareStart.value) > Number(compareEnd.value)) compareEnd.value = compareStart.value;
   renderComparison();
