@@ -65,7 +65,7 @@
 .compare-summary strong{color:var(--accent)}
 .compare-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-items:start}
 .compare-grid table{width:100%;border-spacing:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.compare-grid th,.compare-grid td{height:auto;padding:clamp(3px,calc((95dvh - 163px)/26 - 10px),9px) 6px;line-height:1.4;text-align:right;background:var(--surface);border:0;border-bottom:1px solid var(--line)}
+.compare-grid th,.compare-grid td{height:auto;padding:clamp(3px,calc((95dvh - 210px)/26 - 10px),9px) 6px;line-height:1.4;text-align:right;background:var(--surface);border:0;border-bottom:1px solid var(--line)}
 .compare-grid th:first-child{text-align:left;white-space:normal}
 .compare-grid tbody tr:nth-child(even)>*{background:var(--page)}
 .compare-grid thead th{background:var(--head);color:var(--accent)}
@@ -73,7 +73,8 @@
 .compare-grid .higher{color:#99e1cb}.compare-grid .lower{color:#ffabba}
 .compare-grid small{color:var(--muted);font-size:.81rem;margin-inline-start:5px}
 #compareStatus{margin-top:8px;font-size:.84rem}
-@media(max-width:1140px){.compare-grid small{display:block;margin:0}.compare-grid th,.compare-grid td{padding:3px 4px}}
+@media(max-width:1140px){.compare-grid small{display:block;margin:0}.compare-grid th,.compare-grid td{padding:2px 4px;line-height:1.28}}
+@media(min-width:861px) and (max-height:720px){#comparison{padding:10px}.compare-grid th,.compare-grid td{padding-block:2px;line-height:1.2}.compare-summary{margin:6px 0}}
 @media(max-width:860px){.compare-grid{grid-template-columns:minmax(0,1fr)}.compare-range{order:3;width:100%}.compare-grid small{display:inline;margin-inline-start:4px}}
 @media(max-width:600px){.header-actions{width:100%;justify-content:space-between;gap:6px}.header-actions .total{padding:6px 9px;gap:5px}.compare-button{font-size:.875rem;padding:6px 8px}.compare-grid small{display:block;margin:0}.compare-grid table{font-size:.8rem}.compare-grid th:first-child{max-width:8em}.compare-range{font-size:.875rem;gap:6px}.compare-range select{padding-inline:5px}}
 </style>
