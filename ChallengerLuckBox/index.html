@@ -65,18 +65,18 @@
 .compare-summary strong{color:var(--accent)}
 .compare-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-items:start}
 .compare-grid table{width:100%;border-spacing:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.compare-grid th,.compare-grid td{height:auto;padding:clamp(3px,calc((95dvh - 210px)/26 - 10px),9px) 6px;line-height:1.4;text-align:right;background:var(--surface);border:0;border-bottom:1px solid var(--line)}
+.compare-grid th,.compare-grid td{height:auto;padding:clamp(3px,calc((95dvh - 210px)/26 - 10px),9px) 6px;line-height:1.4;text-align:center;vertical-align:middle;background:var(--surface);border:0;border-bottom:1px solid var(--line)}
 .compare-grid th:first-child{text-align:left;white-space:normal}
 .compare-grid tbody tr:nth-child(even)>*{background:var(--page)}
 .compare-grid thead th{background:var(--head);color:var(--accent)}
 .compare-grid tbody tr:last-child>*{border-bottom:0}
 .compare-grid .higher{color:#99e1cb}.compare-grid .lower{color:#ffabba}
-.compare-grid small{color:var(--muted);font-size:.81rem;margin-inline-start:5px}
+
 #compareStatus{margin-top:8px;font-size:.84rem}
-@media(max-width:1140px){.compare-grid small{display:block;margin:0}.compare-grid th,.compare-grid td{padding:2px 4px;line-height:1.28}}
+@media(max-width:1140px){.compare-grid th,.compare-grid td{padding:2px 4px;line-height:1.28}}
 @media(min-width:861px) and (max-height:720px){#comparison{padding:10px}.compare-grid th,.compare-grid td{padding-block:2px;line-height:1.2}.compare-summary{margin:6px 0}}
-@media(max-width:860px){.compare-grid{grid-template-columns:minmax(0,1fr)}.compare-range{order:3;width:100%}.compare-grid small{display:inline;margin-inline-start:4px}}
-@media(max-width:600px){.header-actions{width:100%;justify-content:space-between;gap:6px}.header-actions .total{padding:6px 9px;gap:5px}.compare-button{font-size:.875rem;padding:6px 8px}.compare-grid small{display:block;margin:0}.compare-grid table{font-size:.8rem}.compare-grid th:first-child{max-width:8em}.compare-range{font-size:.875rem;gap:6px}.compare-range select{padding-inline:5px}}
+@media(max-width:860px){.compare-grid{grid-template-columns:minmax(0,1fr)}.compare-range{order:3;width:100%}}
+@media(max-width:600px){.header-actions{width:100%;justify-content:space-between;gap:6px}.header-actions .total{padding:6px 9px;gap:5px}.compare-button{font-size:.875rem;padding:6px 8px}.compare-grid table{font-size:.8rem}.compare-grid th:first-child{max-width:8em}.compare-range{font-size:.875rem;gap:6px}.compare-range select{padding-inline:5px}}
 </style>
 </head>
 <body>
@@ -130,15 +130,15 @@
   </div>
   <div class="compare-grid">
     <table aria-label="幸運票比較">
-      <thead><tr><th scope="col">幸運票</th><th scope="col">S3</th><th scope="col">S4</th><th scope="col">差異</th></tr></thead>
+      <thead><tr><th scope="col">幸運票</th><th scope="col">S3</th><th scope="col">S4</th><th scope="col">相差</th></tr></thead>
       <tbody id="compareTickets"></tbody>
     </table>
     <table aria-label="強化成長道具比較">
-      <thead><tr><th scope="col">強化成長道具</th><th scope="col">S3</th><th scope="col">S4</th><th scope="col">差異</th></tr></thead>
+      <thead><tr><th scope="col">強化成長道具</th><th scope="col">S3</th><th scope="col">S4</th><th scope="col">相差</th></tr></thead>
       <tbody id="compareGrowth"></tbody>
     </table>
   </div>
-  <p id="compareStatus" class="note">各項顯示開到的箱數與機率，分母為該季所選週次的全部開箱數。差異為 S4 減 S3，機率差以百分點表示。</p>
+  <p id="compareStatus" class="note">相差欄顯示 S4 減去 S3 的箱數。</p>
 </dialog>
 
 <script>
@@ -590,17 +590,11 @@ function renderComparison() {
     title.textContent = label;
     row.append(title);
     const diff = b - a;
-    const rateChange = s3.boxes && s4.boxes ? 100 * (b / s4.boxes - a / s3.boxes) : null;
     const values = [format(a),format(b),(diff > 0 ? "+" : "") + format(diff)];
-    const ratios = [percentageForSeason(a,s3.boxes,2),percentageForSeason(b,s4.boxes,2),
-      rateChange === null ? "—" : (rateChange > 0 ? "+" : "") + rateChange.toFixed(2)];
     values.forEach((value,index) => {
       const cell = row.insertCell();
       cell.textContent = value;
       if (index === 2 && diff) cell.className = diff > 0 ? "higher" : "lower";
-      const note = document.createElement("small");
-      note.textContent = "(" + ratios[index] + ")";
-      cell.append(note);
     });
   }
 
